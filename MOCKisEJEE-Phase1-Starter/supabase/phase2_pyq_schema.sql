@@ -37,3 +37,12 @@ create policy "Anyone can read published verified questions"
 
 -- No public insert/update/delete policies are created intentionally.
 -- Add and verify question records through the Supabase SQL Editor/admin tooling.
+
+
+-- Allow public visitors to list and download files in the public PYQ bucket.
+-- The bucket is public; this policy only enables listing its objects.
+drop policy if exists "Public can list JEE 2026 PYQ files" on storage.objects;
+create policy "Public can list JEE 2026 PYQ files"
+  on storage.objects for select
+  to anon, authenticated
+  using (bucket_id = 'JEE 2026 PYQ');
