@@ -104,7 +104,7 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
       <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>{available.length}</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Verified questions included</p></div>
       <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>3 hours</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Timer duration</p></div>
     </div>
-    <ul style={{ color: "var(--muted)", lineHeight: 1.9, paddingLeft: 22 }}><li>Questions are shuffled for each attempt.</li><li>Use the question palette to navigate and mark questions for review.</li><li>Positive and negative marks are read from each question's database record.</li><li>Answers are kept in this browser during the attempt; this version does not yet save attempt history.</li></ul>
+    <ul style={{ color: "var(--muted)", lineHeight: 1.9, paddingLeft: 22 }}><li>Questions are shuffled for each attempt.</li><li>Use the question palette to navigate and mark questions for review.</li><li>Positive and negative marks are read from each question&apos;s database record.</li><li>Answers are kept in this browser during the attempt; this version does not yet save attempt history.</li></ul>
     <div style={{ display: "flex", gap: 10, marginTop: 24, flexWrap: "wrap" }}><button onClick={() => setExam(null)} style={{ ...button, background: "var(--soft)", color: "var(--text)" }}><ArrowLeft size={15}/> Back</button><button onClick={start} style={button}>Start mock test <ArrowRight size={15}/></button></div>
   </section>;
 
