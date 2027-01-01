@@ -95,7 +95,7 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
       "sin": () => Math.sin(angle), "cos": () => Math.cos(angle), "tan": () => Math.tan(angle),
       "sin⁻¹": () => (Math.asin(value) * 180 / Math.PI), "cos⁻¹": () => (Math.acos(value) * 180 / Math.PI),
       "tan⁻¹": () => (Math.atan(value) * 180 / Math.PI), "log": () => Math.log10(value), "ln": () => Math.log(value),
-      "eˣ": () => Math.exp(value), "10ˣ": () => 10 ** value, "n!": () => { let n=Math.floor(value); if(n<0||n>170)return NaN; let out=1; for(let i=2;i<=n;i++)out*=i; return out; }
+      "eˣ": () => Math.exp(value), "10ˣ": () => 10 ** value, "n!": () => { const n=Math.floor(value); if(n<0||n>170)return NaN; let out=1; for(let i=2;i<=n;i++)out*=i; return out; }
     };
     if (unary[key]) { setNumber(unary[key]()); return; }
     if (["+", "−", "×", "÷", "xʸ"].includes(key)) { setCalcStored(value); setCalcPending(key); setCalcFresh(true); return; }
@@ -177,7 +177,7 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
       <p style={{fontSize:11,color:"var(--muted)",marginBottom:0}}>Scientific functions, memory, factorial and DEG/RAD mode. For practice use; the exact NTA interface may vary by exam session.</p>
     </div>:null}
     <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:14}}>
-      {subjects.map((subject, index)=>{const first=paper.findIndex(item=>item.subject===subject.key);const count=paper.filter(item=>item.subject===subject.key).length;return <button key={subject.key} onClick={()=>setCurrent(first<0?0:first)} style={{...button,background:activeSubject===subject.key?"var(--primary)":"var(--soft)",color:activeSubject===subject.key?"#fff":"var(--text)",border:activeSubject===subject.key?"2px solid var(--primary)":"1px solid var(--line)"}}>{subject.label} <span style={{fontSize:11,opacity:.85}}>({count})</span></button>})}
+      {subjects.map((subject)=>{const first=paper.findIndex(item=>item.subject===subject.key);const count=paper.filter(item=>item.subject===subject.key).length;return <button key={subject.key} onClick={()=>setCurrent(first<0?0:first)} style={{...button,background:activeSubject===subject.key?"var(--primary)":"var(--soft)",color:activeSubject===subject.key?"#fff":"var(--text)",border:activeSubject===subject.key?"2px solid var(--primary)":"1px solid var(--line)"}}>{subject.label} <span style={{fontSize:11,opacity:.85}}>({count})</span></button>})}
     </div>
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 230px", gap: 16, alignItems: "start" }}>
       <article style={card}>
