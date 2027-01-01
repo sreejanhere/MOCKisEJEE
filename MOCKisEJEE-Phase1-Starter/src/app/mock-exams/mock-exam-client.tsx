@@ -45,10 +45,12 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
   const [submitted, setSubmitted] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [calculatorOpen, setCalculatorOpen] = useState(false);
-  const [calcA, setCalcA] = useState("0");
-  const [calcB, setCalcB] = useState("0");
-  const [calcOp, setCalcOp] = useState("+");
-  const [calcResult, setCalcResult] = useState("0");
+  const [calcDisplay, setCalcDisplay] = useState("0");
+  const [calcStored, setCalcStored] = useState<number | null>(null);
+  const [calcPending, setCalcPending] = useState<string | null>(null);
+  const [calcFresh, setCalcFresh] = useState(true);
+  const [calcMemory, setCalcMemory] = useState(0);
+  const [calcDegrees, setCalcDegrees] = useState(true);
 
   const available = useMemo(() => exam ? questions.filter(q => q.exam === exam && q.correct_answer !== null) : [], [questions, exam]);
   const result = useMemo(() => paper.reduce((acc, q) => {
@@ -71,9 +73,41 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
   const button: CSSProperties = { border: 0, borderRadius: 9, padding: "11px 16px", background: "var(--primary)", color: "#fff", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8 };
   const time = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
   const q = paper[current];
+  const subjects = [{ key: "Mathematics", label: "A · Mathematics" }, { key: "Physics", label: "B · Physics" }, { key: "Chemistry", label: "C · Chemistry" }];
+  const activeSubject = q?.subject ?? "Mathematics";
+  const sectionQuestions = paper.map((item, index) => ({ item, index })).filter(x => x.item.subject === activeSubject);
+  const sectionAnswered = sectionQuestions.filter(x => answers[x.item.id] !== undefined).length;
+  const calculatorKey = (key: string) => {
+    const value = Number(calcDisplay);
+    const setNumber = (n: number) => { setCalcDisplay(Number.isFinite(n) ? String(Number(n.toPrecision(12))) : "Error"); setCalcFresh(true); };
+    if (/^\d$/.test(key)) { setCalcDisplay(calcFresh || calcDisplay === "0" ? key : calcDisplay === "Error" ? key : calcDisplay + key); setCalcFresh(false); return; }
+    if (key === ".") { if (calcFresh || calcDisplay === "Error") { setCalcDisplay("0."); setCalcFresh(false); } else if (!calcDisplay.includes(".")) setCalcDisplay(calcDisplay + "."); return; }
+    if (key === "AC") { setCalcDisplay("0"); setCalcStored(null); setCalcPending(null); setCalcFresh(true); return; }
+    if (key === "DEL") { setCalcDisplay(calcDisplay.length > 1 && calcDisplay !== "Error" ? calcDisplay.slice(0, -1) : "0"); return; }
+    if (key === "±") { setNumber(-value); return; }
+    if (key === "π") { setNumber(Math.PI); return; }
+    if (key === "M+") { setCalcMemory(calcMemory + value); return; }
+    if (key === "MR") { setNumber(calcMemory); return; }
+    if (key === "MC") { setCalcMemory(0); return; }
+    const angle = calcDegrees ? value * Math.PI / 180 : value;
+    const unary: Record<string, () => number> = {
+      "√": () => Math.sqrt(value), "x²": () => value * value, "1/x": () => 1 / value,
+      "sin": () => Math.sin(angle), "cos": () => Math.cos(angle), "tan": () => Math.tan(angle),
+      "sin⁻¹": () => (Math.asin(value) * 180 / Math.PI), "cos⁻¹": () => (Math.acos(value) * 180 / Math.PI),
+      "tan⁻¹": () => (Math.atan(value) * 180 / Math.PI), "log": () => Math.log10(value), "ln": () => Math.log(value),
+      "eˣ": () => Math.exp(value), "10ˣ": () => 10 ** value, "n!": () => { let n=Math.floor(value); if(n<0||n>170)return NaN; let out=1; for(let i=2;i<=n;i++)out*=i; return out; }
+    };
+    if (unary[key]) { setNumber(unary[key]()); return; }
+    if (["+", "−", "×", "÷", "xʸ"].includes(key)) { setCalcStored(value); setCalcPending(key); setCalcFresh(true); return; }
+    if (key === "=" && calcPending && calcStored !== null) {
+      const a=calcStored,b=value;
+      const out=calcPending==="+"?a+b:calcPending==="−"?a-b:calcPending==="×"?a*b:calcPending==="÷"?a/b:a**b;
+      setNumber(out); setCalcStored(null); setCalcPending(null);
+    }
+  };
 
   const start = () => {
-    const shuffled = [...available].sort(() => Math.random() - 0.5);
+    const shuffled = ["Mathematics", "Physics", "Chemistry"].flatMap(subject => available.filter(item => item.subject === subject).sort(() => Math.random() - 0.5));
     setPaper(shuffled);
     setAnswers({});
     setMarked([]);
@@ -134,9 +168,20 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
       <div><p className="section-kicker">{exam.toUpperCase()} · QUESTION BANK MOCK</p><h1 style={{ fontFamily: "Manrope", fontSize: 28, margin: "6px 0" }}>Practice test</h1></div>
       <div style={{ display:"flex", gap:8, alignItems:"center", flexWrap:"wrap" }}><div style={{ ...card, padding: "12px 18px", display: "flex", alignItems: "center", gap: 8, color: seconds < 300 ? "#d44" : "var(--text)" }}><Clock3 size={18}/><strong>{time}</strong></div><button onClick={()=>setCalculatorOpen(v=>!v)} style={button}>Calculator</button></div>
     </div>
-    {calculatorOpen ? <div style={{ ...card, marginBottom:16, maxWidth:360 }}><strong>On-screen calculator</strong><div style={{ display:"grid", gridTemplateColumns:"1fr 70px 1fr", gap:8, marginTop:12 }}><input aria-label="First number" value={calcA} onChange={e=>setCalcA(e.target.value)} style={{minWidth:0,padding:10,borderRadius:8,border:"1px solid var(--line)",background:"var(--surface)",color:"var(--text)"}}/><select aria-label="Operation" value={calcOp} onChange={e=>setCalcOp(e.target.value)} style={{padding:8,borderRadius:8,border:"1px solid var(--line)",background:"var(--surface)",color:"var(--text)"}}><option>+</option><option>−</option><option>×</option><option>÷</option></select><input aria-label="Second number" value={calcB} onChange={e=>setCalcB(e.target.value)} style={{minWidth:0,padding:10,borderRadius:8,border:"1px solid var(--line)",background:"var(--surface)",color:"var(--text)"}}/></div><button onClick={()=>{const a=Number(calcA),b=Number(calcB);const v=calcOp==="+"?a+b:calcOp==="−"?a-b:calcOp==="×"?a*b:b===0?NaN:a/b;setCalcResult(String(v));}} style={{...button,marginTop:10}}>Calculate</button><strong style={{marginLeft:12}}> = {calcResult}</strong></div>:null}<div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 230px", gap: 16, alignItems: "start" }}>
+    {calculatorOpen ? <div style={{ ...card, marginBottom:16, maxWidth:520 }}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><strong>NTA-style scientific calculator</strong><button onClick={()=>setCalcDegrees(v=>!v)} style={{...button,padding:"7px 12px",background:"var(--soft)",color:"var(--text)"}}>{calcDegrees?"DEG":"RAD"}</button></div>
+      <div aria-live="polite" style={{margin:"12px 0",padding:"14px 12px",borderRadius:8,background:"var(--soft)",fontSize:24,textAlign:"right",fontFamily:"monospace",overflow:"hidden"}}>{calcDisplay}</div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(5,minmax(0,1fr))",gap:7}}>
+        {["MC","MR","M+","DEL","AC","sin","cos","tan","√","x²","sin⁻¹","cos⁻¹","tan⁻¹","log","ln","π","eˣ","10ˣ","1/x","n!","7","8","9","÷","xʸ","4","5","6","×","−","1","2","3","+","±","0",".","="].map(key=><button key={key} onClick={()=>calculatorKey(key)} style={{...button,justifyContent:"center",padding:"11px 4px",minWidth:0,background:["AC","DEL"].includes(key)?"#9b4545":["="].includes(key)?"#16845f":["+","−","×","÷","xʸ"].includes(key)?"#526b9b":"var(--soft)",color:["AC","DEL","="].includes(key)||["+","−","×","÷","xʸ"].includes(key)?"#fff":"var(--text)"}}>{key}</button>)}
+      </div>
+      <p style={{fontSize:11,color:"var(--muted)",marginBottom:0}}>Scientific functions, memory, factorial and DEG/RAD mode. For practice use; the exact NTA interface may vary by exam session.</p>
+    </div>:null}
+    <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:14}}>
+      {subjects.map((subject, index)=>{const first=paper.findIndex(item=>item.subject===subject.key);const count=paper.filter(item=>item.subject===subject.key).length;return <button key={subject.key} onClick={()=>setCurrent(first<0?0:first)} style={{...button,background:activeSubject===subject.key?"var(--primary)":"var(--soft)",color:activeSubject===subject.key?"#fff":"var(--text)",border:activeSubject===subject.key?"2px solid var(--primary)":"1px solid var(--line)"}}>{subject.label} <span style={{fontSize:11,opacity:.85}}>({count})</span></button>})}
+    </div>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 230px", gap: 16, alignItems: "start" }}>
       <article style={card}>
-        <div style={{ display: "flex", justifyContent: "space-between", color: "var(--muted)", fontSize: 12, gap: 8, flexWrap: "wrap" }}><span>Question {current + 1} of {paper.length} · 300 marks total</span><span>{q.subject} · {q.chapter}</span><span>+{q.marks_positive ?? 4} / -{Math.abs(q.marks_negative ?? 0)}</span></div>
+        <div style={{ display: "flex", justifyContent: "space-between", color: "var(--muted)", fontSize: 12, gap: 8, flexWrap: "wrap" }}><span>{activeSubject} · Question {sectionQuestions.findIndex(x => x.index === current) + 1} of 25 · 300 marks total</span><span>{q.subject} · {q.chapter}</span><span>+{q.marks_positive ?? 4} / -{Math.abs(q.marks_negative ?? 0)}</span></div>
         <div style={{ margin: "22px 0", fontSize: 17, lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{q.question_text}</div>
         {q.options?.length ? <div style={{ display: "grid", gap: 10 }}>{q.options.map((option, i) => {
           const val = option.label;
@@ -149,8 +194,8 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
         </div>
       </article>
       <aside style={{ ...card, padding: 16 }}>
-        <strong>Question palette</strong><p style={{ color: "var(--muted)", fontSize: 12 }}>Answered {Object.keys(answers).length} · Review {marked.length}</p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 7, margin: "14px 0" }}>{paper.map((item, i) => <button key={item.id} onClick={() => setCurrent(i)} style={{ height: 34, borderRadius: 7, border: i === current ? "2px solid var(--primary)" : "1px solid var(--line)", background: marked.includes(item.id) ? "#7654a8" : answers[item.id] !== undefined ? "#167b61" : "var(--soft)", color: "#fff", fontWeight: 700, cursor: "pointer" }}>{i + 1}</button>)}</div>
+        <strong>{activeSubject} · Question palette</strong><p style={{ color: "var(--muted)", fontSize: 12 }}>Answered {sectionAnswered} / 25 · Review {sectionQuestions.filter(x => marked.includes(x.item.id)).length}</p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 7, margin: "14px 0" }}>{sectionQuestions.map(({item,index}, i) => <button key={item.id} onClick={() => setCurrent(index)} style={{ height: 34, borderRadius: 7, border: index === current ? "2px solid var(--primary)" : "1px solid var(--line)", background: marked.includes(item.id) ? "#7654a8" : answers[item.id] !== undefined ? "#167b61" : "var(--soft)", color: "#fff", fontWeight: 700, cursor: "pointer" }}>{i + 1}</button>)}</div>
         <button onClick={() => setMarked(old => old.includes(q.id) ? old.filter(x => x !== q.id) : [...old, q.id])} style={{ ...button, width: "100%", justifyContent: "center", background: "var(--soft)", color: "var(--text)", marginBottom: 9 }}><Flag size={14}/>{marked.includes(q.id) ? "Unmark review" : "Mark for review"}</button>
         <button onClick={() => { if (window.confirm("Submit this mock test now?")) { setSubmitted(true); setStarted(false); } }} style={{ ...button, width: "100%", justifyContent: "center", background: "#16845f" }}>Submit test</button>
       </aside>
