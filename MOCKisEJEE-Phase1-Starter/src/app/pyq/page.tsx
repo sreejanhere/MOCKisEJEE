@@ -57,14 +57,14 @@ export default async function PyqPage() {
         </div>
         {storageError ? <section className={styles.notice}><strong>Paper list could not be loaded.</strong><p>Check the public storage listing policy and refresh this page.</p><small>{storageError.message}</small></section> : papers.length ? (
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:12}}>
-            {papers.map(paper => <article key={paper.name} style={{border:"1px solid var(--line)",background:"var(--surface)",borderRadius:13,padding:16,display:"flex",gap:12,alignItems:"center"}}>
-              <div style={{width:42,height:46,borderRadius:9,background:"var(--soft)",display:"grid",placeItems:"center",flexShrink:0}}><FileText size={21}/></div>
+            {papers.map(paper => <article key={paper.name} style={{border:"1px solid #2b3b56",background:"#111d30",color:"#f4f6ff",borderRadius:13,padding:16,display:"flex",gap:12,alignItems:"center"}}>
+              <div style={{width:42,height:46,borderRadius:9,background:"#1d2c48",color:"#9eb1ff",display:"grid",placeItems:"center",flexShrink:0}}><FileText size={21}/></div>
               <div style={{minWidth:0,flex:1}}>
-                <strong style={{display:"block",fontSize:13,lineHeight:1.45,overflowWrap:"anywhere"}}>{paper.name.replace(/\.pdf$/i,"")}</strong>
+                <strong style={{display:"block",fontSize:13,lineHeight:1.45,overflowWrap:"anywhere",color:"#f4f6ff"}}>{paper.name.replace(/\.pdf$/i,"")}</strong>
                 <small style={{color:"var(--muted)"}}>{paper.size ? (paper.size/1024/1024).toFixed(2)+" MB" : "PDF document"}</small>
                 <div style={{display:"flex",gap:14,marginTop:9,fontSize:13}}>
-                  <a href={paper.url} target="_blank" rel="noreferrer" style={{display:"inline-flex",alignItems:"center",gap:5,color:"var(--primary)",fontWeight:700}}>Open PDF <ExternalLink size={13}/></a>
-                  <a href={paper.url} download style={{display:"inline-flex",alignItems:"center",gap:5,color:"var(--muted)"}}>Download <Download size={13}/></a>
+                  <a href={paper.url} target="_blank" rel="noreferrer" style={{display:"inline-flex",alignItems:"center",gap:5,color:"#9eb1ff",fontWeight:700}}>Open PDF <ExternalLink size={13}/></a>
+                  <a href={paper.url} download style={{display:"inline-flex",alignItems:"center",gap:5,color:"#a9b8d8"}}>Download <Download size={13}/></a>
                 </div>
               </div>
             </article>)}
