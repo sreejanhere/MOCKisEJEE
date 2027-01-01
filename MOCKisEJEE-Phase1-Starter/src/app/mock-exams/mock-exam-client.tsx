@@ -44,6 +44,11 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
   const [seconds, setSeconds] = useState(3 * 60 * 60);
   const [submitted, setSubmitted] = useState(false);
   const [showResult, setShowResult] = useState(false);
+  const [calculatorOpen, setCalculatorOpen] = useState(false);
+  const [calcA, setCalcA] = useState("0");
+  const [calcB, setCalcB] = useState("0");
+  const [calcOp, setCalcOp] = useState("+");
+  const [calcResult, setCalcResult] = useState("0");
 
   const available = useMemo(() => exam ? questions.filter(q => q.exam === exam && q.correct_answer !== null) : [], [questions, exam]);
   const result = useMemo(() => paper.reduce((acc, q) => {
@@ -82,20 +87,20 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
   if (!exam) return <section style={{ maxWidth: 900, margin: "20px auto" }}>
     <p className="section-kicker">MOCK EXAMINATION · LIVE QUESTION BANK</p>
     <h1 style={{ fontFamily: "Manrope", fontSize: 36, margin: "10px 0" }}>Choose your examination</h1>
-    <p style={{ color: "var(--muted)", lineHeight: 1.7 }}>Tests are generated only from questions marked both verified and published in the MOCKisEJEE database. Uploaded PDF papers are shown in the PYQ archive; they do not become question records automatically.</p>
+    <p style={{ color: "var(--muted)", lineHeight: 1.7 }}>Start with the built-in MOCKisEJEE full-length practice paper. It contains 75 original questions: 25 Physics, 25 Chemistry and 25 Mathematics.</p>
     {loadError ? <div style={{ ...card, borderColor: "#c07824", marginTop: 18 }}><strong>Question database error</strong><p style={{ color: "var(--muted)" }}>{loadError}</p></div> : null}
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 16, marginTop: 24 }}>
       {(["JEE Main", "JEE Advanced"] as const).map(name => {
         const count = questions.filter(q => q.exam === name && q.correct_answer !== null).length;
         return <article key={name} style={{ ...card }}>
           <span className="section-kicker">QUESTION BANK MOCK</span><h2 style={{ margin: "12px 0" }}>{name}</h2>
-          <p style={{ color: "var(--muted)", fontSize: 14 }}>{count} verified questions currently available</p>
-          <p style={{ color: "var(--muted)", fontSize: 13 }}>The test will use the available verified questions, with marks and negative marking taken from each question record.</p>
+          <p style={{ color: "var(--muted)", fontSize: 14 }}>{count} questions in this practice paper</p>
+          <p style={{ color: "var(--muted)", fontSize: 13 }}>75 questions · 300 marks · 3 hours · +4 / −1 marking.</p>
           <button disabled={count === 0} onClick={() => { setExam(name); }} style={{ ...button, opacity: count === 0 ? .5 : 1, cursor: count === 0 ? "not-allowed" : "pointer" }}>{count ? "Configure mock" : "Waiting for questions"} <ArrowRight size={15}/></button>
         </article>;
       })}
     </div>
-    <p style={{ color: "var(--muted)", fontSize: 12, marginTop: 20 }}>A full-length JEE paper requires the complete verified question set and an official exam blueprint. This MVP will not claim to be a full paper until that content is available.</p>
+    <p style={{ color: "var(--muted)", fontSize: 12, marginTop: 20 }}>Paper 01 is an original practice paper for familiarising yourself with the full-length test interface; it is not an official NTA paper.</p>
   </section>;
 
   if (!started && !submitted && !showResult) return <section style={{ maxWidth: 760, margin: "20px auto", ...card }}>
@@ -127,11 +132,11 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
   return <section style={{ maxWidth: 1000, margin: "10px auto" }}>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 18, flexWrap: "wrap" }}>
       <div><p className="section-kicker">{exam.toUpperCase()} · QUESTION BANK MOCK</p><h1 style={{ fontFamily: "Manrope", fontSize: 28, margin: "6px 0" }}>Practice test</h1></div>
-      <div style={{ ...card, padding: "12px 18px", display: "flex", alignItems: "center", gap: 8, color: seconds < 300 ? "#d44" : "var(--text)" }}><Clock3 size={18}/><strong>{time}</strong></div>
+      <div style={{ display:"flex", gap:8, alignItems:"center", flexWrap:"wrap" }}><div style={{ ...card, padding: "12px 18px", display: "flex", alignItems: "center", gap: 8, color: seconds < 300 ? "#d44" : "var(--text)" }}><Clock3 size={18}/><strong>{time}</strong></div><button onClick={()=>setCalculatorOpen(v=>!v)} style={button}>Calculator</button></div>
     </div>
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 230px", gap: 16, alignItems: "start" }}>
+    {calculatorOpen ? <div style={{ ...card, marginBottom:16, maxWidth:360 }}><strong>On-screen calculator</strong><div style={{ display:"grid", gridTemplateColumns:"1fr 70px 1fr", gap:8, marginTop:12 }}><input aria-label="First number" value={calcA} onChange={e=>setCalcA(e.target.value)} style={{minWidth:0,padding:10,borderRadius:8,border:"1px solid var(--line)",background:"var(--surface)",color:"var(--text)"}}/><select aria-label="Operation" value={calcOp} onChange={e=>setCalcOp(e.target.value)} style={{padding:8,borderRadius:8,border:"1px solid var(--line)",background:"var(--surface)",color:"var(--text)"}}><option>+</option><option>−</option><option>×</option><option>÷</option></select><input aria-label="Second number" value={calcB} onChange={e=>setCalcB(e.target.value)} style={{minWidth:0,padding:10,borderRadius:8,border:"1px solid var(--line)",background:"var(--surface)",color:"var(--text)"}}/></div><button onClick={()=>{const a=Number(calcA),b=Number(calcB);const v=calcOp==="+"?a+b:calcOp==="−"?a-b:calcOp==="×"?a*b:b===0?NaN:a/b;setCalcResult(String(v));}} style={{...button,marginTop:10}}>Calculate</button><strong style={{marginLeft:12}}> = {calcResult}</strong></div>:null}<div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 230px", gap: 16, alignItems: "start" }}>
       <article style={card}>
-        <div style={{ display: "flex", justifyContent: "space-between", color: "var(--muted)", fontSize: 12, gap: 8, flexWrap: "wrap" }}><span>Question {current + 1} of {paper.length}</span><span>{q.subject} · {q.chapter}</span><span>+{q.marks_positive ?? 4} / -{Math.abs(q.marks_negative ?? 0)}</span></div>
+        <div style={{ display: "flex", justifyContent: "space-between", color: "var(--muted)", fontSize: 12, gap: 8, flexWrap: "wrap" }}><span>Question {current + 1} of {paper.length} · 300 marks total</span><span>{q.subject} · {q.chapter}</span><span>+{q.marks_positive ?? 4} / -{Math.abs(q.marks_negative ?? 0)}</span></div>
         <div style={{ margin: "22px 0", fontSize: 17, lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{q.question_text}</div>
         {q.options?.length ? <div style={{ display: "grid", gap: 10 }}>{q.options.map((option, i) => {
           const val = option.label;
