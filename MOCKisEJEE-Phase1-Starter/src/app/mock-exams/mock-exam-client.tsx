@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 import { Clock3, CheckCircle2, RotateCcw, ArrowLeft, ArrowRight, Flag } from "lucide-react";
 
 type Q = { subject:string; prompt:string; options:string[]; answer:number; explanation:string };
@@ -24,8 +25,8 @@ export default function MockExamClient() {
   const score = useMemo(()=>bank.reduce((n,q,i)=>n+(answers[i]===q.answer?4:0),0),[answers]);
   useEffect(()=>{ if(!started||submitted) return; const id=setInterval(()=>setSeconds(s=>{if(s<=1){clearInterval(id);setSubmitted(true);return 0;}return s-1;}),1000); return ()=>clearInterval(id); },[started,submitted]);
   const time = `${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`;
-  const card:React.CSSProperties={background:"var(--surface)",border:"1px solid var(--line)",borderRadius:16,padding:24,boxShadow:"var(--shadow)"};
-  const btn:React.CSSProperties={border:0,borderRadius:9,padding:"12px 18px",background:"var(--primary)",color:"#fff",fontWeight:700,cursor:"pointer"};
+  const card:CSSProperties={background:"var(--surface)",border:"1px solid var(--line)",borderRadius:16,padding:24,boxShadow:"var(--shadow)"};
+  const btn:CSSProperties={border:0,borderRadius:9,padding:"12px 18px",background:"var(--primary)",color:"#fff",fontWeight:700,cursor:"pointer"};
   if(!exam) return <section style={{maxWidth:850,margin:"20px auto"}}>
     <p className="section-kicker">MOCK EXAMINATION</p><h1 style={{fontFamily:"Manrope",fontSize:36,margin:"10px 0"}}>Choose your examination</h1>
     <p style={{color:"var(--muted)",lineHeight:1.7}}>Select a track to open a short, timed starter mock. This first release uses original practice questions to test the exam interface; it is not an official NTA/IIT paper.</p>
@@ -53,6 +54,6 @@ export default function MockExamClient() {
     <article style={card}><div style={{display:"flex",justifyContent:"space-between",color:"var(--muted)",fontSize:12}}><span>Question {current+1} of {bank.length}</span><span>{q.subject} · +4 marks</span></div><h2 style={{fontSize:20,lineHeight:1.5,margin:"22px 0"}}>{q.prompt}</h2>
       <div style={{display:"grid",gap:10}}>{q.options.map((option,i)=><button key={i} onClick={()=>setAnswers(old=>({...old,[current]:i}))} style={{display:"flex",gap:12,alignItems:"center",textAlign:"left",padding:15,borderRadius:10,border:answers[current]===i?"2px solid var(--primary)":"1px solid var(--line)",background:answers[current]===i?"var(--soft)":"var(--surface)",color:"var(--text)",cursor:"pointer"}}><strong>{String.fromCharCode(65+i)}.</strong>{option}</button>)}</div>
     </article>
-    <div style={{display:"flex",justifyContent:"space-between",gap:10,marginTop:16,flexWrap:"wrap"}}><button disabled={current===0} onClick={()=>setCurrent(x=>x-1)} style={{...btn,background:"var(--soft)",color:"var(--text)",opacity:current===0?.5:1}}><ArrowLeft size={15}/> Previous</button><button onClick={()=>{if(current===bank.length-1){setSubmitted(true);}else setCurrent(x=>x+1);}} style={btn}>{current===bank.length-1?"Submit test":"Save & next"} {current===bank.length-1?<Flag size={15}/>:<ArrowRight size={15}/>}</button></div>
+    <div style={{display:"flex",justifyContent:"space-between",gap:10,marginTop:16,flexWrap:"wrap"}}><button disabled={current===0} onClick={()=>setCurrent(x=>x-1)} style={{...btn,background:"var(--soft)",color:"var(--text)",opacity:current===0 ? 0.5 : 1}}><ArrowLeft size={15}/> Previous</button><button onClick={()=>{if(current===bank.length-1){setSubmitted(true);}else setCurrent(x=>x+1);}} style={btn}>{current===bank.length-1?"Submit test":"Save & next"} {current===bank.length-1?<Flag size={15}/>:<ArrowRight size={15}/>}</button></div>
   </section>;
 }
