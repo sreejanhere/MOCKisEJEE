@@ -100,6 +100,7 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
   const [alreadyAttempted, setAlreadyAttempted] = useState(false);
   const [checkingAttempt, setCheckingAttempt] = useState(false);
   const [attemptCheckFailed, setAttemptCheckFailed] = useState(false);
+  const [violationPrompt, setViolationPrompt] = useState<"tab" | "fullscreen" | null>(null);
 
   const available = useMemo(() => exam && paperChoice ? questions.filter(q => q.exam === exam && q.paper === paperChoice) : [], [questions, exam, paperChoice]);
   useEffect(() => {
@@ -210,23 +211,19 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
 
   useEffect(() => {
     if (!started || submitted) return;
-    const stopAttempt = (reason: string) => {
-      void reserveAttemptLock().catch(error => console.error("Could not lock forfeited attempt:", error));
-      setSecurityNotice(reason + " This one-time attempt has been forfeited. All answers were discarded, and this paper cannot be attempted again.");
-      setSecurityViolation(true);
-      setStarted(false);
-      setSubmitted(false);
-      setShowResult(false);
-      setAnswers({});
-      setMarked([]);
-      setPaper([]);
-      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-    };
+    let pendingTabSwitch = false;
     const onVisibility = () => {
-      if (document.visibilityState !== "visible") stopAttempt("The test was submitted because you switched tabs or minimized the exam window.");
+      if (document.visibilityState !== "visible") {
+        pendingTabSwitch = true;
+      } else if (pendingTabSwitch) {
+        pendingTabSwitch = false;
+        setViolationPrompt("tab");
+      }
     };
     const onFullscreen = () => {
-      if (!document.fullscreenElement) stopAttempt("The test was submitted because fullscreen mode was exited.");
+      if (!document.fullscreenElement && document.visibilityState === "visible") {
+        setViolationPrompt("fullscreen");
+      }
     };
     const blockKeys = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
@@ -441,6 +438,18 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
     <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:14}}>
       {subjects.map((subject)=>{const first=paper.findIndex(item=>item.subject===subject.key);const count=paper.filter(item=>item.subject===subject.key).length;return <button key={subject.key} onClick={()=>setCurrent(first<0?0:first)} style={{...button,background:activeSubject===subject.key?"var(--primary)":"var(--soft)",color:activeSubject===subject.key?"#fff":"var(--text)",border:activeSubject===subject.key?"2px solid var(--primary)":"1px solid var(--line)"}}>{subject.label} <span style={{fontSize:11,opacity:.85}}>({count})</span></button>})}
     </div>
+    {violationPrompt ? <div role="alertdialog" aria-modal="true" aria-labelledby="violation-title" style={{position:"fixed",inset:0,zIndex:2000,background:"rgba(3,8,20,.82)",display:"grid",placeItems:"center",padding:20}}>
+      <div style={{...card,maxWidth:520,width:"100%"}}>
+        <ShieldAlert size={30} color="#c07824"/>
+        <h2 id="violation-title" style={{fontFamily:"Manrope",fontSize:24}}>Are you sure you want to leave the test?</h2>
+        <p style={{color:"var(--muted)",lineHeight:1.65}}>The required action will mark your test as SUBMITTED. You will be able to review your answers, but you cannot attempt this paper again. The exam clock continues running.</p>
+        <p style={{fontWeight:700}}>Are you sure you want to continue?</p>
+        <div style={{display:"flex",justifyContent:"flex-end",gap:10,flexWrap:"wrap",marginTop:18}}>
+          <button style={{...button,background:"var(--soft)",color:"var(--text)"}} onClick={async()=>{setViolationPrompt(null);if(!document.fullscreenElement){try{await document.documentElement.requestFullscreen();}catch{setSecurityNotice("Please return to fullscreen to continue the test.");}}}}>No, return to test</button>
+          <button style={{...button,background:"#a33131"}} onClick={()=>{setViolationPrompt(null);void completeAttempt();}}>Yes, submit test</button>
+        </div>
+      </div>
+    </div> : null}
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 230px", gap: 16, alignItems: "start" }}>
       <article style={card}>
         <div style={{ display: "flex", justifyContent: "space-between", color: "var(--muted)", fontSize: 12, gap: 8, flexWrap: "wrap" }}><span>{activeSubject} · Question {sectionQuestions.findIndex(x => x.index === current) + 1} of 25 · 300 marks total</span><span>{q.subject} · {q.chapter}</span><span>+{q.marks_positive ?? 4} / -{Math.abs(q.marks_negative ?? 0)}</span></div>
