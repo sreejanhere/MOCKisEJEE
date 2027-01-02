@@ -127,6 +127,32 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
     return () => { cancelled = true; };
   }, [userId, exam, paperChoice]);
 
+  const reserveAttemptLock = async () => {
+    const supabase = createClient();
+    const { error } = await supabase.from("mock_exam_locks").insert({
+      user_id: userId, exam: exam ?? "JEE Main", paper_name: paperChoice ?? "Mock paper"
+    });
+    if (error && error.code !== "23505") throw error;
+    return !error;
+  };
+
+  const completeAttempt = async () => {
+    try {
+      const reserved = await reserveAttemptLock();
+      if (!reserved) {
+        setAlreadyAttempted(true);
+        setSecurityNotice("You have already submitted this paper. Another attempt is not allowed.");
+        setStarted(false);
+        return;
+      }
+      setSubmitted(true);
+      setStarted(false);
+    } catch (error) {
+      console.error("Could not complete and lock mock attempt:", error);
+      setSecurityNotice("We couldn't securely record this submission. Please keep this page open and try submitting again.");
+    }
+  };
+
   const result = useMemo(() => paper.reduce((acc, q) => {
     const given = answers[q.id];
     if (given === undefined) return acc;
@@ -179,6 +205,7 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
   useEffect(() => {
     if (!started || submitted) return;
     const stopAttempt = (reason: string) => {
+      void reserveAttemptLock().catch(error => console.error("Could not lock forfeited attempt:", error));
       setSecurityNotice(reason + " This one-time attempt has been forfeited. All answers were discarded, and this paper cannot be attempted again.");
       setSecurityViolation(true);
       setStarted(false);
@@ -215,7 +242,7 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
     document.addEventListener("dragstart", block, true);
     document.addEventListener("selectstart", block, true);
     const timer = window.setInterval(() => setSeconds(s => {
-      if (s <= 1) { window.clearInterval(timer); setSubmitted(true); setStarted(false); return 0; }
+      if (s <= 1) { window.clearInterval(timer); void completeAttempt(); return 0; }
       return s - 1;
     }), 1000);
     return () => {
@@ -275,27 +302,6 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
       await document.documentElement.requestFullscreen();
     } catch {
       setSecurityNotice("Fullscreen permission is required. Allow fullscreen and start the test again.");
-      return;
-    }
-    try {
-      const supabase = createClient();
-      const { error } = await supabase.from("mock_exam_locks").insert({
-        user_id: userId, exam, paper_name: paperChoice
-      });
-      if (error) {
-        if (error.code === "23505") {
-          setAlreadyAttempted(true);
-          setSecurityNotice("You have already started or completed this paper. Each student gets only one attempt per mock paper.");
-        } else {
-          setSecurityNotice("We couldn't reserve your one allowed attempt. No test has started. Please try again.");
-        }
-        if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-        return;
-      }
-    } catch (error) {
-      console.error("Could not reserve mock attempt:", error);
-      setSecurityNotice("We couldn't reserve your one allowed attempt. No test has started. Please try again.");
-      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
       return;
     }
     setSecurityNotice("");
@@ -368,8 +374,8 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
       <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>{available.length}</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Questions included</p></div>
       <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>3 hours</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Timer duration</p></div>
     </div>
-    <ul style={{ color: "var(--muted)", lineHeight: 1.9, paddingLeft: 22 }}><li>The same question set is provided to every student, but question order and MCQ option order are shuffled for each student.</li><li>Each student can start this paper only once.</li><li>Use the question palette to navigate and mark questions for review.</li><li>Marking is +4 / −1.</li><li>Completed results and topic analysis are saved securely to your student account.</li><li>Switching tabs or exiting fullscreen forfeits your one allowed attempt.</li></ul>
-    {checkingAttempt ? <p style={{color:"var(--muted)"}}>Checking your attempt history…</p> : alreadyAttempted ? <div role="alert" style={{marginTop:14,padding:14,borderRadius:10,background:"#7a2929",color:"#fff"}}>You have already started or completed this paper. Only one attempt is allowed per student.</div> : null}
+    <ul style={{ color: "var(--muted)", lineHeight: 1.9, paddingLeft: 22 }}><li>Each student can start this paper only once.</li><li>Use the question palette to navigate and mark questions for review.</li><li>Marking is +4 / −1.</li><li>Completed results and topic analysis are saved securely to your student account.</li><li>Switching tabs or exiting fullscreen forfeits your one allowed attempt.</li></ul>
+    {checkingAttempt ? <p style={{color:"var(--muted)"}}>Checking your attempt history…</p> : alreadyAttempted ? <div role="alert" style={{marginTop:14,padding:14,borderRadius:10,background:"#7a2929",color:"#fff"}}>You have already submitted this paper. Review is available, but another attempt is not allowed.</div> : null}
     {securityNotice && !securityViolation ? <div role="alert" style={{marginTop:14,padding:14,borderRadius:10,background:"#7a2929",color:"#fff"}}>{securityNotice}</div> : null}
     <div style={{ display: "flex", gap: 10, marginTop: 24, flexWrap: "wrap" }}><button onClick={() => { setExam(null); setPaperChoice(null); }} style={{ ...button, background: "var(--soft)", color: "var(--text)" }}><ArrowLeft size={15}/> Back</button><button disabled={alreadyAttempted || checkingAttempt} onClick={() => setShowInstructions(true)} style={{...button,opacity: alreadyAttempted || checkingAttempt ? 0.5 : 1,cursor:alreadyAttempted||checkingAttempt?"not-allowed":"pointer"}}>{checkingAttempt?"Checking…":alreadyAttempted?"Already attempted":"Read instructions & start"} <ArrowRight size={15}/></button></div>
     {securityNotice && securityViolation ? <div role="alert" style={{marginTop:16,padding:14,borderRadius:10,background:"#7a2929",color:"#fff"}}><ShieldAlert size={18}/> {securityNotice}</div> : null}
@@ -378,8 +384,8 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
         <p className="section-kicker">IMPORTANT · READ BEFORE STARTING</p><h2 id="exam-instructions-title" style={{fontFamily:"Manrope",fontSize:27}}>Exam rules & anti-cheating policy</h2>
         <p style={{color:"var(--muted)",lineHeight:1.65}}>Starting this mock test means you have read and accepted the following rules.</p>
         <ol style={{color:"var(--muted)",lineHeight:1.85,paddingLeft:22}}>
-          <li><strong>One attempt only:</strong> Each student may start each mock paper once. The attempt is reserved when you enter the exam. It cannot be reset, restarted or retaken, even if you leave before submitting.</li>
-          <li><strong>Same paper, shuffled delivery:</strong> Every student receives the same questions and answer key. Question order and MCQ option order are shuffled for each attempt. Correct answers are remapped to match the shuffled options.</li>
+          <li><strong>One attempt only:</strong> Each student may submit each mock paper only once. After submission, the result and correct answers are available for review, but the paper cannot be attempted again.</li>
+          
           <li><strong>Fullscreen required:</strong> Remain in fullscreen and keep this exam window active for the entire test.</li>
           <li><strong>No tab switching:</strong> Do not switch tabs, minimise the browser, change windows or leave the exam page. A detected tab switch or loss of fullscreen forfeits the attempt and discards your answers. You will not be allowed to retake that paper.</li>
           <li><strong>No refresh or closing:</strong> Do not refresh the page, close the tab/browser or navigate away. The attempt is not resumable and remains used.</li>
@@ -447,7 +453,7 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
         <strong>{activeSubject} · Question palette</strong><p style={{ color: "var(--muted)", fontSize: 12 }}>Answered {sectionAnswered} / 25 · Review {sectionQuestions.filter(x => marked.includes(x.item.id)).length}</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 7, margin: "14px 0" }}>{sectionQuestions.map(({item,index}, i) => <button key={item.id} onClick={() => setCurrent(index)} style={{ height: 34, borderRadius: 7, border: index === current ? "2px solid var(--primary)" : "1px solid var(--line)", background: marked.includes(item.id) ? "#7654a8" : answers[item.id] !== undefined ? "#167b61" : "var(--soft)", color: "#fff", fontWeight: 700, cursor: "pointer" }}>{i + 1}</button>)}</div>
         <button onClick={() => setMarked(old => old.includes(q.id) ? old.filter(x => x !== q.id) : [...old, q.id])} style={{ ...button, width: "100%", justifyContent: "center", background: "var(--soft)", color: "var(--text)", marginBottom: 9 }}><Flag size={14}/>{marked.includes(q.id) ? "Unmark review" : "Mark for review"}</button>
-        <button onClick={() => { if (window.confirm("Submit this mock test now?")) { setSubmitted(true); setStarted(false); } }} style={{ ...button, width: "100%", justifyContent: "center", background: "#16845f" }}>Submit test</button>
+        <button onClick={() => { if (window.confirm("Submit this mock test now? You will be able to review questions and correct answers, but you cannot attempt this paper again.")) void completeAttempt(); }} style={{ ...button, width: "100%", justifyContent: "center", background: "#16845f" }}>Submit test</button>
       </aside>
     </div>
   </section>;
