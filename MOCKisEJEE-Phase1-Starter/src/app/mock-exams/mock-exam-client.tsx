@@ -36,6 +36,7 @@ const sameAnswer = (given: SavedAnswer | undefined, correct: string | string[] |
 
 export default function MockExamClient({ questions, loadError }: { questions: MockQuestion[]; loadError: string | null }) {
   const [exam, setExam] = useState<"JEE Main" | "JEE Advanced" | null>(null);
+  const [paperChoice, setPaperChoice] = useState<string | null>(null);
   const [started, setStarted] = useState(false);
   const [paper, setPaper] = useState<MockQuestion[]>([]);
   const [current, setCurrent] = useState(0);
@@ -52,13 +53,14 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
   const [calcMemory, setCalcMemory] = useState(0);
   const [calcDegrees, setCalcDegrees] = useState(true);
 
-  const available = useMemo(() => exam ? questions.filter(q => q.exam === exam && q.correct_answer !== null) : [], [questions, exam]);
+  const available = useMemo(() => exam && paperChoice ? questions.filter(q => q.exam === exam && q.paper === paperChoice) : [], [questions, exam, paperChoice]);
   const result = useMemo(() => paper.reduce((acc, q) => {
     const given = answers[q.id];
     if (given === undefined) return acc;
+    if (q.correct_answer === null) return { ...acc, attempted: acc.attempted + 1, pending: acc.pending + 1 };
     if (sameAnswer(given, q.correct_answer)) return { ...acc, score: acc.score + (q.marks_positive ?? 4), correct: acc.correct + 1, attempted: acc.attempted + 1 };
     return { ...acc, score: acc.score - Math.abs(q.marks_negative ?? 0), incorrect: acc.incorrect + 1, attempted: acc.attempted + 1 };
-  }, { score: 0, correct: 0, incorrect: 0, attempted: 0 }), [paper, answers]);
+  }, { score: 0, correct: 0, incorrect: 0, attempted: 0, pending: 0 }), [paper, answers]);
 
   useEffect(() => {
     if (!started || submitted) return;
@@ -121,42 +123,65 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
   if (!exam) return <section style={{ maxWidth: 900, margin: "20px auto" }}>
     <p className="section-kicker">MOCK EXAMINATION · LIVE QUESTION BANK</p>
     <h1 style={{ fontFamily: "Manrope", fontSize: 36, margin: "10px 0" }}>Choose your examination</h1>
-    <p style={{ color: "var(--muted)", lineHeight: 1.7 }}>Start with the built-in MOCKisEJEE full-length practice paper. It contains 75 original questions: 25 Physics, 25 Chemistry and 25 Mathematics.</p>
+    <p style={{ color: "var(--muted)", lineHeight: 1.7 }}>Choose a full-length paper. Each paper contains 75 questions: 25 Mathematics, 25 Physics and 25 Chemistry.</p>
     {loadError ? <div style={{ ...card, borderColor: "#c07824", marginTop: 18 }}><strong>Question database error</strong><p style={{ color: "var(--muted)" }}>{loadError}</p></div> : null}
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 16, marginTop: 24 }}>
       {(["JEE Main", "JEE Advanced"] as const).map(name => {
-        const count = questions.filter(q => q.exam === name && q.correct_answer !== null).length;
+        const count = questions.filter(q => q.exam === name).length;
         return <article key={name} style={{ ...card }}>
           <span className="section-kicker">QUESTION BANK MOCK</span><h2 style={{ margin: "12px 0" }}>{name}</h2>
-          <p style={{ color: "var(--muted)", fontSize: 14 }}>{count} questions in this practice paper</p>
-          <p style={{ color: "var(--muted)", fontSize: 13 }}>75 questions · 300 marks · 3 hours · +4 / −1 marking.</p>
-          <button disabled={count === 0} onClick={() => { setExam(name); }} style={{ ...button, opacity: count === 0 ? .5 : 1, cursor: count === 0 ? "not-allowed" : "pointer" }}>{count ? "Configure mock" : "Waiting for questions"} <ArrowRight size={15}/></button>
+          <p style={{ color: "var(--muted)", fontSize: 14 }}>{count} questions available across the paper library</p>
+          <p style={{ color: "var(--muted)", fontSize: 13 }}>75 questions per paper · 300 marks · 3 hours · +4 / −1 marking.</p>
+          <button disabled={count === 0} onClick={() => { setExam(name); setPaperChoice(null); }} style={{ ...button, opacity: count === 0 ? .5 : 1, cursor: count === 0 ? "not-allowed" : "pointer" }}>{count ? "Choose paper" : "Waiting for questions"} <ArrowRight size={15}/></button>
         </article>;
       })}
     </div>
-    <p style={{ color: "var(--muted)", fontSize: 12, marginTop: 20 }}>Paper 01 is an original practice paper for familiarising yourself with the full-length test interface; it is not an official NTA paper.</p>
+    <p style={{ color: "var(--muted)", fontSize: 12, marginTop: 20 }}>Paper labels identify MOCKisEJEE practice sets; no sidewise source or paper-reference labels are shown with questions.</p>
   </section>;
 
+  if (exam && !paperChoice && !started && !submitted && !showResult) {
+    const paperNames = [...new Set(questions.filter(item => item.exam === exam && item.paper).map(item => item.paper as string))];
+    return <section style={{ maxWidth: 900, margin: "20px auto" }}>
+      <p className="section-kicker">{exam.toUpperCase()} · MOCK LIBRARY</p>
+      <h1 style={{ fontFamily: "Manrope", fontSize: 34, margin: "10px 0" }}>Choose a paper</h1>
+      <p style={{ color: "var(--muted)" }}>Select one 75-question paper. Papers are kept separate, so questions from Paper 01 and Paper 02 will never be mixed.</p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 16, marginTop: 22 }}>
+        {paperNames.map((name, index) => {
+          const list = questions.filter(item => item.exam === exam && item.paper === name);
+          const counts = ["Mathematics","Physics","Chemistry"].map(subject => list.filter(item => item.subject === subject).length);
+          return <article key={name} style={card}>
+            <span className="section-kicker">FULL-LENGTH MOCK · 2026</span>
+            <h2 style={{ margin: "12px 0" }}>{name.includes("02") ? "Mock Paper 02" : "Mock Paper 01"}</h2>
+            <p style={{ color: "var(--muted)", fontSize: 14 }}>75 questions · 300 marks · 3 hours</p>
+            <p style={{ color: "var(--muted)", fontSize: 13 }}>Mathematics {counts[0]} · Physics {counts[1]} · Chemistry {counts[2]}</p>
+            <button disabled={list.length !== 75 || counts.some(count => count !== 25)} onClick={() => setPaperChoice(name)} style={{ ...button, opacity: list.length !== 75 || counts.some(count => count !== 25) ? .5 : 1 }}>Select paper <ArrowRight size={15}/></button>
+          </article>;
+        })}
+      </div>
+      <button onClick={() => setExam(null)} style={{ ...button, marginTop: 18, background: "var(--soft)", color: "var(--text)" }}><ArrowLeft size={15}/> Back to examinations</button>
+    </section>;
+  }
+
   if (!started && !submitted && !showResult) return <section style={{ maxWidth: 760, margin: "20px auto", ...card }}>
-    <p className="section-kicker">{exam.toUpperCase()} · PRACTICE MOCK</p><h1 style={{ fontFamily: "Manrope", fontSize: 32 }}>Review test setup</h1>
+    <p className="section-kicker">{exam.toUpperCase()} · {paperChoice}</p><h1 style={{ fontFamily: "Manrope", fontSize: 32 }}>Review test setup</h1>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 12, margin: "20px 0" }}>
-      <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>{available.length}</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Verified questions included</p></div>
+      <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>{available.length}</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Questions included</p></div>
       <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>3 hours</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Timer duration</p></div>
     </div>
-    <ul style={{ color: "var(--muted)", lineHeight: 1.9, paddingLeft: 22 }}><li>Questions are shuffled for each attempt.</li><li>Use the question palette to navigate and mark questions for review.</li><li>Positive and negative marks are read from each question&apos;s database record.</li><li>Answers are kept in this browser during the attempt; this version does not yet save attempt history.</li></ul>
-    <div style={{ display: "flex", gap: 10, marginTop: 24, flexWrap: "wrap" }}><button onClick={() => setExam(null)} style={{ ...button, background: "var(--soft)", color: "var(--text)" }}><ArrowLeft size={15}/> Back</button><button onClick={start} style={button}>Start mock test <ArrowRight size={15}/></button></div>
+    <ul style={{ color: "var(--muted)", lineHeight: 1.9, paddingLeft: 22 }}><li>Questions are shuffled for each attempt.</li><li>Use the question palette to navigate and mark questions for review.</li><li>Marking is +4 / −1. Paper 02 answer-key scoring remains pending because the uploaded text did not include answers or solutions.</li><li>Answers are kept in this browser during the attempt; this version does not yet save attempt history.</li></ul>
+    <div style={{ display: "flex", gap: 10, marginTop: 24, flexWrap: "wrap" }}><button onClick={() => { setExam(null); setPaperChoice(null); }} style={{ ...button, background: "var(--soft)", color: "var(--text)" }}><ArrowLeft size={15}/> Back</button><button onClick={start} style={button}>Start mock test <ArrowRight size={15}/></button></div>
   </section>;
 
   if (submitted || showResult) return <section style={{ maxWidth: 820, margin: "20px auto", ...card }}>
     <CheckCircle2 size={34} color="#16a477"/><p className="section-kicker">MOCK COMPLETED</p><h1 style={{ fontFamily: "Manrope", fontSize: 34 }}>Your result</h1>
-    <div style={{ fontSize: 42, fontWeight: 800, margin: "12px 0" }}>{result.score} <span style={{ fontSize: 16, color: "var(--muted)" }}>marks</span></div>
-    <p style={{ color: "var(--muted)" }}>Correct: {result.correct} · Incorrect: {result.incorrect} · Attempted: {result.attempted} / {paper.length}</p>
+    <div style={{ fontSize: 42, fontWeight: 800, margin: "12px 0" }}>{result.pending ? "Pending" : result.score} <span style={{ fontSize: 16, color: "var(--muted)" }}>{result.pending ? "answer-key scoring" : "marks"}</span></div>
+    <p style={{ color: "var(--muted)" }}>Correct: {result.correct} · Incorrect: {result.incorrect} · Attempted: {result.attempted} / {paper.length}{result.pending ? ` · Awaiting answer key: ${result.pending}` : ""}</p>
     {paper.map((item, i) => <div key={item.id} style={{ borderTop: "1px solid var(--line)", padding: "16px 0" }}>
       <strong>{i + 1}. {item.subject} · {item.chapter}</strong><p style={{ margin: "7px 0", fontSize: 14, whiteSpace: "pre-wrap" }}>{item.question_text}</p>
-      <p style={{ fontSize: 13, color: sameAnswer(answers[item.id], item.correct_answer) ? "#15966e" : answers[item.id] === undefined ? "var(--muted)" : "#c07824" }}>{answers[item.id] === undefined ? "Not attempted" : sameAnswer(answers[item.id], item.correct_answer) ? "Correct" : "Incorrect"} · Correct answer: {Array.isArray(item.correct_answer) ? item.correct_answer.join(", ") : item.correct_answer}</p>
+      <p style={{ fontSize: 13, color: sameAnswer(answers[item.id], item.correct_answer) ? "#15966e" : answers[item.id] === undefined ? "var(--muted)" : "#c07824" }}>{answers[item.id] === undefined ? "Not attempted" : item.correct_answer === null ? "Answer key pending" : sameAnswer(answers[item.id], item.correct_answer) ? "Correct" : "Incorrect"}{item.correct_answer === null ? "" : ` · Correct answer: ${Array.isArray(item.correct_answer) ? item.correct_answer.join(", ") : item.correct_answer}`}</p>
       {item.solution ? <p style={{ fontSize: 13, color: "var(--muted)", whiteSpace: "pre-wrap" }}>{item.solution}</p> : null}
     </div>)}
-    <button style={button} onClick={() => { setExam(null); setStarted(false); setSubmitted(false); setShowResult(false); }}> <RotateCcw size={15}/> Back to mock selection</button>
+    <button style={button} onClick={() => { setExam(null); setPaperChoice(null); setStarted(false); setSubmitted(false); setShowResult(false); }}> <RotateCcw size={15}/> Back to mock selection</button>
   </section>;
 
   if (!q) return null;
@@ -165,7 +190,7 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
   const setAnswer = (value: SavedAnswer) => setAnswers(old => ({ ...old, [q.id]: value }));
   return <section style={{ maxWidth: 1000, margin: "10px auto" }}>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 18, flexWrap: "wrap" }}>
-      <div><p className="section-kicker">{exam.toUpperCase()} · QUESTION BANK MOCK</p><h1 style={{ fontFamily: "Manrope", fontSize: 28, margin: "6px 0" }}>Practice test</h1></div>
+      <div><p className="section-kicker">{exam.toUpperCase()} · {paperChoice}</p><h1 style={{ fontFamily: "Manrope", fontSize: 28, margin: "6px 0" }}>Practice test</h1></div>
       <div style={{ display:"flex", gap:8, alignItems:"center", flexWrap:"wrap" }}><div style={{ ...card, padding: "12px 18px", display: "flex", alignItems: "center", gap: 8, color: seconds < 300 ? "#d44" : "var(--text)" }}><Clock3 size={18}/><strong>{time}</strong></div><button onClick={()=>setCalculatorOpen(v=>!v)} style={button}>Calculator</button></div>
     </div>
     {calculatorOpen ? <div style={{ ...card, marginBottom:16, maxWidth:520 }}>
