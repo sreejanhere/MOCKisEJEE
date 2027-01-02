@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, Flag, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, Flag, RotateCcw, ShieldAlert } from "lucide-react";
 
 export type MockQuestion = {
   id: string;
@@ -34,7 +34,7 @@ const sameAnswer = (given: SavedAnswer | undefined, correct: string | string[] |
   return normalise(Array.isArray(given) ? given.join(",") : given) === normalise(correct);
 };
 
-export default function MockExamClient({ questions, loadError }: { questions: MockQuestion[]; loadError: string | null }) {
+type AttemptRecord = { id:string; exam:string; paperName:string; completedAt:string; score:number; maxScore:number; attempted:number; correct:number; incorrect:number; unanswered:number; durationSeconds:number; answers:Record<string,SavedAnswer>; questionSnapshot:MockQuestion[] };\nconst historyKey = (userId:string) => "mockisejee_attempts_" + userId;\nconst saveAttempt = (userId:string, record:AttemptRecord) => { try { const old = JSON.parse(localStorage.getItem(historyKey(userId)) || "[]") as AttemptRecord[]; localStorage.setItem(historyKey(userId), JSON.stringify([record,...old].slice(0,100))); } catch { /* storage unavailable */ } };\n\nexport default function MockExamClient({ questions, loadError, userId }: { questions: MockQuestion[]; loadError: string | null; userId:string }) {
   const [exam, setExam] = useState<"JEE Main" | "JEE Advanced" | null>(null);
   const [paperChoice, setPaperChoice] = useState<string | null>(null);
   const [started, setStarted] = useState(false);
@@ -53,7 +53,7 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
   const [calcMemory, setCalcMemory] = useState(0);
   const [calcDegrees, setCalcDegrees] = useState(true);
   const [desktopAllowed, setDesktopAllowed] = useState(true);
-  const [securityNotice, setSecurityNotice] = useState("");
+  const [securityNotice, setSecurityNotice] = useState("");\n  const [showInstructions, setShowInstructions] = useState(false);\n  const [securityViolation, setSecurityViolation] = useState(false);\n  const [attemptSaved, setAttemptSaved] = useState(false);
 
   const available = useMemo(() => exam && paperChoice ? questions.filter(q => q.exam === exam && q.paper === paperChoice) : [], [questions, exam, paperChoice]);
   const result = useMemo(() => paper.reduce((acc, q) => {
@@ -234,7 +234,7 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
       <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>{available.length}</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Questions included</p></div>
       <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>3 hours</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Timer duration</p></div>
     </div>
-    <ul style={{ color: "var(--muted)", lineHeight: 1.9, paddingLeft: 22 }}><li>Questions are shuffled for each attempt.</li><li>Use the question palette to navigate and mark questions for review.</li><li>Marking is +4 / −1.</li><li>Answers are kept in this browser during the attempt; this version does not yet save attempt history.</li></ul>
+    <ul style={{ color: "var(--muted)", lineHeight: 1.9, paddingLeft: 22 }}><li>Questions are shuffled for each attempt.</li><li>Use the question palette to navigate and mark questions for review.</li><li>Marking is +4 / −1.</li><li>Completed results and topic analysis are saved in this browser for your dashboard.</li><li>Tab switching or exiting fullscreen invalidates the attempt; restart from question 1.</li></ul>
     <div style={{ display: "flex", gap: 10, marginTop: 24, flexWrap: "wrap" }}><button onClick={() => { setExam(null); setPaperChoice(null); }} style={{ ...button, background: "var(--soft)", color: "var(--text)" }}><ArrowLeft size={15}/> Back</button><button onClick={start} style={button}>Start mock test <ArrowRight size={15}/></button></div>
   </section>;
 
