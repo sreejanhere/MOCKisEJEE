@@ -6,6 +6,7 @@ import MockExamClient, { type MockQuestion } from "./mock-exam-client";
 import { starterMockPaper } from "./mock-paper";
 import { starterMockPaper2 } from "./mock-paper-2";
 import { starterMockPaper3 } from "./mock-paper-3";
+import { starterMockPaper4 } from "./mock-paper-4";
 
 export default async function MockExamsPage() {
   const supabase = await createClient();
@@ -13,7 +14,7 @@ export default async function MockExamsPage() {
   if (!user) redirect("/login");
   const { data, error } = await supabase.from("questions").select("id, exam, year, paper, subject, chapter, topic, question_type, question_text, options, correct_answer, solution, marks_positive, marks_negative, source_label").eq("is_published", true).eq("is_verified", true).order("year", { ascending: false });
   const databaseQuestions = (data ?? []) as MockQuestion[];
-  const builtInPapers = [...starterMockPaper, ...starterMockPaper2, ...starterMockPaper3];
+  const builtInPapers = [...starterMockPaper, ...starterMockPaper2, ...starterMockPaper3, ...starterMockPaper4];
   const databasePaperNames = new Set(databaseQuestions.map(question => question.paper));
   const missingBuiltInPapers = builtInPapers.filter(question => !databasePaperNames.has(question.paper));
   const questions = [...databaseQuestions, ...missingBuiltInPapers];
