@@ -390,6 +390,35 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
 
   if (!started && !submitted && !showResult) return <section style={{ maxWidth: 760, margin: "20px auto", ...card }}>
     <p className="section-kicker">{exam.toUpperCase()} · {paperChoice}</p><h1 style={{ fontFamily: "Manrope", fontSize: 32 }}>Review test setup</h1>
+    <div style={{display:"flex",gap:8,borderBottom:"1px solid var(--line)",paddingBottom:12,marginTop:18,marginBottom:18}}>
+      <button onClick={()=>setShowReviewPaper(false)} style={{...button,background:showReviewPaper?"var(--soft)":"var(--primary)",color:showReviewPaper?"var(--text)":"#fff"}}>Test setup</button>
+      <button disabled={!alreadyAttempted} onClick={()=>setShowReviewPaper(true)} style={{...button,background:showReviewPaper?"var(--primary)":"var(--soft)",color:showReviewPaper?"#fff":"var(--text)",opacity:alreadyAttempted?1:.45,cursor:alreadyAttempted?"pointer":"not-allowed"}}>Review paper</button>
+    </div>
+    {showReviewPaper && alreadyAttempted ? <div>
+      <h2 style={{fontFamily:"Manrope",fontSize:25}}>Review paper</h2>
+      <p style={{color:"var(--muted)",fontSize:13}}>Green = correct answer · Yellow = your incorrect answer.</p>
+      {!reviewAttempt || reviewAttempt.question_snapshot.length===0 ? <p style={{color:"var(--muted)"}}>Saved review data is not available for this paper.</p> : reviewAttempt.question_snapshot.map((item,index)=>{
+        const given=reviewAttempt.answers[item.id];
+        const correct=item.correct_answer;
+        const isCorrect=sameAnswer(given,correct);
+        const selectedValues=Array.isArray(given)?given:given===undefined?[]:[given];
+        const correctValues=Array.isArray(correct)?correct:correct===null?[]:[correct];
+        return <article key={item.id} style={{border:"1px solid var(--line)",borderRadius:12,padding:16,marginBottom:12}}>
+          <strong>{index+1}. {item.subject} · {item.chapter}</strong>
+          <p style={{whiteSpace:"pre-wrap",lineHeight:1.65}}>{item.question_text}</p>
+          {item.options?.length ? <div style={{display:"grid",gap:7}}>{item.options.map(option=>{
+            const chosen=selectedValues.includes(option.label);
+            const answer=correctValues.includes(option.label);
+            const background=answer?"#d9f3e7":chosen?"#fff0c2":"var(--soft)";
+            const color=answer?"#11633f":chosen?"#76520a":"var(--text)";
+            return <div key={option.label} style={{padding:10,borderRadius:8,background,color,border:chosen&&!answer?"1px solid #d4a52e":"1px solid transparent"}}><strong>{option.label}.</strong> {option.text} {chosen?"· Your answer":""} {answer?"· Correct answer":""}</div>;
+          })}</div> : <div style={{fontSize:14}}><p>Your answer: <strong>{given===undefined?"Not answered":Array.isArray(given)?given.join(", "):given}</strong></p><p>Correct answer: <strong>{correct===null?"Answer key unavailable":Array.isArray(correct)?correct.join(", "):correct}</strong></p></div>}
+          <p style={{fontWeight:700,color:given===undefined?"var(--muted)":correct===null?"var(--muted)":isCorrect?"#16845f":"#b17a12"}}>{given===undefined?"Not answered":correct===null?"Answer key unavailable":isCorrect?"Correct":"Incorrect"}</p>
+          {item.solution?<p style={{whiteSpace:"pre-wrap",color:"var(--muted)",fontSize:13}}>Solution: {item.solution}</p>:null}
+        </article>;
+      })}
+    </div> : <>
+
     <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 12, margin: "20px 0" }}>
       <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>{available.length}</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Questions included</p></div>
       <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>3 hours</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Timer duration</p></div>
@@ -420,6 +449,7 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
         <div style={{display:"flex",justifyContent:"flex-end",gap:10,flexWrap:"wrap"}}><button onClick={()=>setShowInstructions(false)} style={{...button,background:"var(--soft)",color:"var(--text)"}}>Go back</button><button onClick={start} style={button}>I understand — enter fullscreen <ArrowRight size={15}/></button></div>
       </div>
     </div> : null}
+    </>}
   </section>;
 
   if (submitted || showResult) return <section style={{ maxWidth: 820, margin: "20px auto", ...card }}>
