@@ -174,8 +174,8 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
 
   if (submitted || showResult) return <section style={{ maxWidth: 820, margin: "20px auto", ...card }}>
     <CheckCircle2 size={34} color="#16a477"/><p className="section-kicker">MOCK COMPLETED</p><h1 style={{ fontFamily: "Manrope", fontSize: 34 }}>Your result</h1>
-    <div style={{ fontSize: 42, fontWeight: 800, margin: "12px 0" }}>{result.pending ? "Pending" : result.score} <span style={{ fontSize: 16, color: "var(--muted)" }}>{result.pending ? "answer-key scoring" : "marks"}</span></div>
-    <p style={{ color: "var(--muted)" }}>Correct: {result.correct} · Incorrect: {result.incorrect} · Attempted: {result.attempted} / {paper.length}{result.pending ? ` · Awaiting answer key: ${result.pending}` : ""}</p>
+    <div style={{ fontSize: 42, fontWeight: 800, margin: "12px 0" }}>{paper.some(item => item.correct_answer === null) ? "Pending" : result.score} <span style={{ fontSize: 16, color: "var(--muted)" }}>{paper.some(item => item.correct_answer === null) ? "answer-key scoring" : "marks"}</span></div>
+    <p style={{ color: "var(--muted)" }}>Correct: {result.correct} · Incorrect: {result.incorrect} · Attempted: {result.attempted} / {paper.length}{paper.some(item => item.correct_answer === null) ? " · Answer key not provided; score is unavailable" : ""}</p>
     {paper.map((item, i) => <div key={item.id} style={{ borderTop: "1px solid var(--line)", padding: "16px 0" }}>
       <strong>{i + 1}. {item.subject} · {item.chapter}</strong><p style={{ margin: "7px 0", fontSize: 14, whiteSpace: "pre-wrap" }}>{item.question_text}</p>
       <p style={{ fontSize: 13, color: sameAnswer(answers[item.id], item.correct_answer) ? "#15966e" : answers[item.id] === undefined ? "var(--muted)" : "#c07824" }}>{answers[item.id] === undefined ? "Not attempted" : item.correct_answer === null ? "Answer key pending" : sameAnswer(answers[item.id], item.correct_answer) ? "Correct" : "Incorrect"}{item.correct_answer === null ? "" : ` · Correct answer: ${Array.isArray(item.correct_answer) ? item.correct_answer.join(", ") : item.correct_answer}`}</p>
