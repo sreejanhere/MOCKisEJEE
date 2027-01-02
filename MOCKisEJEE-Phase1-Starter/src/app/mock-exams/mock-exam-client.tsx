@@ -52,6 +52,8 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
   const [calcFresh, setCalcFresh] = useState(true);
   const [calcMemory, setCalcMemory] = useState(0);
   const [calcDegrees, setCalcDegrees] = useState(true);
+  const [desktopAllowed, setDesktopAllowed] = useState(true);
+  const [securityNotice, setSecurityNotice] = useState("");
 
   const available = useMemo(() => exam && paperChoice ? questions.filter(q => q.exam === exam && q.paper === paperChoice) : [], [questions, exam, paperChoice]);
   const result = useMemo(() => paper.reduce((acc, q) => {
@@ -63,12 +65,64 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
   }, { score: 0, correct: 0, incorrect: 0, attempted: 0, pending: 0 }), [paper, answers]);
 
   useEffect(() => {
+    const checkDevice = () => {
+      const mobileUA = /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(navigator.userAgent);
+      setDesktopAllowed(!mobileUA && window.matchMedia("(min-width: 900px) and (pointer: fine)").matches);
+    };
+    checkDevice();
+    window.addEventListener("resize", checkDevice);
+    return () => window.removeEventListener("resize", checkDevice);
+  }, []);
+
+  useEffect(() => {
     if (!started || submitted) return;
+    const stopAttempt = (reason: string) => {
+      setSecurityNotice(reason);
+      setSubmitted(true);
+      setStarted(false);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible") stopAttempt("The test was submitted because you switched tabs or minimized the exam window.");
+    };
+    const onFullscreen = () => {
+      if (!document.fullscreenElement) stopAttempt("The test was submitted because fullscreen mode was exited.");
+    };
+    const blockKeys = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      const blockedCombo = (event.ctrlKey || event.metaKey) && ["c","v","x","a","p","s","u"].includes(key);
+      const blockedDevtools = (event.ctrlKey || event.metaKey) && event.shiftKey && ["i","j","c"].includes(key);
+      if (blockedCombo || blockedDevtools || key === "f12" || key === "printscreen") {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    const block = (event: Event) => event.preventDefault();
+    document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("fullscreenchange", onFullscreen);
+    document.addEventListener("keydown", blockKeys, true);
+    document.addEventListener("copy", block, true);
+    document.addEventListener("cut", block, true);
+    document.addEventListener("paste", block, true);
+    document.addEventListener("contextmenu", block, true);
+    document.addEventListener("dragstart", block, true);
+    document.addEventListener("selectstart", block, true);
     const timer = window.setInterval(() => setSeconds(s => {
       if (s <= 1) { window.clearInterval(timer); setSubmitted(true); setStarted(false); return 0; }
       return s - 1;
     }), 1000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("fullscreenchange", onFullscreen);
+      document.removeEventListener("keydown", blockKeys, true);
+      document.removeEventListener("copy", block, true);
+      document.removeEventListener("cut", block, true);
+      document.removeEventListener("paste", block, true);
+      document.removeEventListener("contextmenu", block, true);
+      document.removeEventListener("dragstart", block, true);
+      document.removeEventListener("selectstart", block, true);
+    };
   }, [started, submitted]);
 
   const card: CSSProperties = { background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 16, padding: 22, boxShadow: "var(--shadow)" };
@@ -108,7 +162,14 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
     }
   };
 
-  const start = () => {
+  const start = async () => {
+    try {
+      await document.documentElement.requestFullscreen();
+    } catch {
+      setSecurityNotice("Fullscreen permission is required. Allow fullscreen and start the test again.");
+      return;
+    }
+    setSecurityNotice("");
     const shuffled = ["Mathematics", "Physics", "Chemistry"].flatMap(subject => available.filter(item => item.subject === subject).sort(() => Math.random() - 0.5));
     setPaper(shuffled);
     setAnswers({});
@@ -119,6 +180,11 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
     setStarted(true);
     setShowResult(false);
   };
+
+  if (!desktopAllowed) return <section style={{ maxWidth: 680, margin: "40px auto", ...card }}>
+    <h1 style={{ fontFamily: "Manrope", fontSize: 30 }}>Use a desktop or laptop</h1>
+    <p style={{ color: "var(--muted)", lineHeight: 1.7 }}>MOCKisEJEE mock examinations are available only in a desktop or laptop browser with a screen width of at least 900px. Please open this page on a PC or laptop.</p>
+  </section>;
 
   if (!exam) return <section style={{ maxWidth: 900, margin: "20px auto" }}>
     <p className="section-kicker">MOCK EXAMINATION · LIVE QUESTION BANK</p>
@@ -144,7 +210,7 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
     return <section style={{ maxWidth: 900, margin: "20px auto" }}>
       <p className="section-kicker">{exam.toUpperCase()} · MOCK LIBRARY</p>
       <h1 style={{ fontFamily: "Manrope", fontSize: 34, margin: "10px 0" }}>Choose a paper</h1>
-      <p style={{ color: "var(--muted)" }}>Select one 75-question paper. Papers are kept separate, so questions from Paper 01 and Paper 02 will never be mixed.</p>
+      
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 16, marginTop: 22 }}>
         {paperNames.map((name, index) => {
           const list = questions.filter(item => item.exam === exam && item.paper === name);
@@ -168,11 +234,12 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
       <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>{available.length}</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Questions included</p></div>
       <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>3 hours</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Timer duration</p></div>
     </div>
-    <ul style={{ color: "var(--muted)", lineHeight: 1.9, paddingLeft: 22 }}><li>Questions are shuffled for each attempt.</li><li>Use the question palette to navigate and mark questions for review.</li><li>Marking is +4 / −1. Paper 02 answer-key scoring remains pending because the uploaded text did not include answers or solutions.</li><li>Answers are kept in this browser during the attempt; this version does not yet save attempt history.</li></ul>
+    <ul style={{ color: "var(--muted)", lineHeight: 1.9, paddingLeft: 22 }}><li>Questions are shuffled for each attempt.</li><li>Use the question palette to navigate and mark questions for review.</li><li>Marking is +4 / −1.</li><li>Answers are kept in this browser during the attempt; this version does not yet save attempt history.</li></ul>
     <div style={{ display: "flex", gap: 10, marginTop: 24, flexWrap: "wrap" }}><button onClick={() => { setExam(null); setPaperChoice(null); }} style={{ ...button, background: "var(--soft)", color: "var(--text)" }}><ArrowLeft size={15}/> Back</button><button onClick={start} style={button}>Start mock test <ArrowRight size={15}/></button></div>
   </section>;
 
   if (submitted || showResult) return <section style={{ maxWidth: 820, margin: "20px auto", ...card }}>
+    {securityNotice ? <div role="alert" style={{ padding: 14, borderRadius: 10, background: "#7a2929", color: "#fff", marginBottom: 16 }}>{securityNotice}</div> : null}
     <CheckCircle2 size={34} color="#16a477"/><p className="section-kicker">MOCK COMPLETED</p><h1 style={{ fontFamily: "Manrope", fontSize: 34 }}>Your result</h1>
     <div style={{ fontSize: 42, fontWeight: 800, margin: "12px 0" }}>{paper.some(item => item.correct_answer === null) ? "Pending" : result.score} <span style={{ fontSize: 16, color: "var(--muted)" }}>{paper.some(item => item.correct_answer === null) ? "answer-key scoring" : "marks"}</span></div>
     <p style={{ color: "var(--muted)" }}>Correct: {result.correct} · Incorrect: {result.incorrect} · Attempted: {result.attempted} / {paper.length}{paper.some(item => item.correct_answer === null) ? " · Answer key not provided; score is unavailable" : ""}</p>
@@ -188,7 +255,7 @@ export default function MockExamClient({ questions, loadError }: { questions: Mo
   const isMulti = /multiple|select_all|multi/i.test(q.question_type);
   const selected = answers[q.id];
   const setAnswer = (value: SavedAnswer) => setAnswers(old => ({ ...old, [q.id]: value }));
-  return <section style={{ maxWidth: 1000, margin: "10px auto" }}>
+  return <section onContextMenu={e => e.preventDefault()} style={{ maxWidth: 1000, margin: "10px auto", userSelect: "none", WebkitUserSelect: "none" }}>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 18, flexWrap: "wrap" }}>
       <div><p className="section-kicker">{exam.toUpperCase()} · {paperChoice}</p><h1 style={{ fontFamily: "Manrope", fontSize: 28, margin: "6px 0" }}>Practice test</h1></div>
       <div style={{ display:"flex", gap:8, alignItems:"center", flexWrap:"wrap" }}><div style={{ ...card, padding: "12px 18px", display: "flex", alignItems: "center", gap: 8, color: seconds < 300 ? "#d44" : "var(--text)" }}><Clock3 size={18}/><strong>{time}</strong></div><button onClick={()=>setCalculatorOpen(v=>!v)} style={button}>Calculator</button></div>
