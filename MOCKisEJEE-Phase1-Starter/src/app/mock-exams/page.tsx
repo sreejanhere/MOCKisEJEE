@@ -12,7 +12,10 @@ export default async function MockExamsPage() {
   if (!user) redirect("/login");
   const { data, error } = await supabase.from("questions").select("id, exam, year, paper, subject, chapter, topic, question_type, question_text, options, correct_answer, solution, marks_positive, marks_negative, source_label").eq("is_published", true).eq("is_verified", true).order("year", { ascending: false });
   const databaseQuestions = (data ?? []) as MockQuestion[];
-  const questions = databaseQuestions.length >= 75 ? databaseQuestions : [...starterMockPaper, ...starterMockPaper2];
+  const builtInPapers = [...starterMockPaper, ...starterMockPaper2];
+  const databasePaperNames = new Set(databaseQuestions.map(question => question.paper));
+  const missingBuiltInPapers = builtInPapers.filter(question => !databasePaperNames.has(question.paper));
+  const questions = [...databaseQuestions, ...missingBuiltInPapers];
   return <main className="dashboard-page" style={{minHeight:"100vh",padding:"24px 0 60px"}}>
     <div className="wrap">
       <Link href="/dashboard" style={{display:"inline-flex",alignItems:"center",gap:8,color:"var(--muted)",fontSize:13,marginBottom:28}}><ArrowLeft size={16}/> Back to dashboard</Link>
