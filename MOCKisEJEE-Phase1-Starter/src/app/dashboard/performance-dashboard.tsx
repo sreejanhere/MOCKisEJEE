@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Activity, BookOpenCheck, Target, TrendingDown } from "lucide-react";
 
 type Question = { id:string; subject:string; chapter:string; topic:string|null; correct_answer:string|string[]|null; marks_positive:number|null; marks_negative:number|null; question_text:string; solution:string|null };
