@@ -44,12 +44,19 @@ export default function Home() {
       <section className="exam-strip wrap" id="exams">
         <div><span className="section-kicker">CHOOSE YOUR TRACK</span><h2>One destination. Both JEE exams.</h2></div>
         <div className="exam-options">
-          <article className="exam-option"><div className="option-icon blue-bg"><GraduationCap/></div><div><h3>JEE Main 2027</h3><p>Full-length mocks, PYQs and chapter-wise practice.</p><span className="status-pill">Coming in the first release</span></div><ArrowRight className="option-arrow"/></article>
-          <article className="exam-option"><div className="option-icon violet-bg"><Atom/></div><div><h3>JEE Advanced 2027</h3><p>Two-paper simulations and varied question formats.</p><span className="status-pill">Coming in the first release</span></div><ArrowRight className="option-arrow"/></article>
+          <article className="exam-option"><div className="option-icon blue-bg"><GraduationCap/></div><div><h3>JEE Main 2027</h3><p>Full-length mocks, PYQs and chapter-wise practice.</p><span className="status-pill status-live">PYQ and MOCK tests Live</span></div><ArrowRight className="option-arrow"/></article>
+          <article className="exam-option"><div className="option-icon violet-bg"><Atom/></div><div><h3>JEE Advanced 2027</h3><p>Two-paper simulations and varied question formats.</p><span className="status-pill">Coming Soon! Stay tuned</span></div><ArrowRight className="option-arrow"/></article>
         </div>
       </section>
 
       <section className="features-section" id="features"><div className="wrap"><div className="section-kicker">BUILT FOR SERIOUS PRACTICE</div><h2>More than a question collection.</h2><p className="section-intro">A reliable practice workflow, from your first question to your post-test analysis.</p><div className="feature-grid">{features.map((f) => <article className="feature-card" key={f.title}><div className="feature-icon"><f.icon size={22}/></div><h3>{f.title}</h3><p>{f.desc}</p></article>)}</div></div></section>
+
+      <section className="good-luck-section" aria-label="JEE Main good luck message">
+        <div className="good-luck-inner">
+          <h2>ALL THE BEST BACCHOO!</h2>
+          <p>For 2027 JEE Mains</p>
+        </div>
+      </section>
 
       <section className="cta wrap"><div><span className="section-kicker">YOUR NEXT ATTEMPT STARTS HERE</span><h2>Build consistency.<br/>Measure your progress.</h2><p>Set up your account to keep your preparation journey in one place.</p></div><Link href="/login" className="button button-primary">Create free account <ArrowRight size={17}/></Link></section>
       <footer className="footer wrap"><span>© 2026 MOCKisEJEE · Independent JEE preparation project</span><span>Not affiliated with NTA or IITs.</span></footer>
