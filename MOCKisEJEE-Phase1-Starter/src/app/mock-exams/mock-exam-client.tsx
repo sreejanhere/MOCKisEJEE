@@ -34,7 +34,32 @@ const sameAnswer = (given: SavedAnswer | undefined, correct: string | string[] |
   return normalise(Array.isArray(given) ? given.join(",") : given) === normalise(correct);
 };
 
-type AttemptRecord = { id:string; exam:string; paperName:string; completedAt:string; score:number; maxScore:number; attempted:number; correct:number; incorrect:number; unanswered:number; durationSeconds:number; answers:Record<string,SavedAnswer>; questionSnapshot:MockQuestion[] };\nconst historyKey = (userId:string) => "mockisejee_attempts_" + userId;\nconst saveAttempt = (userId:string, record:AttemptRecord) => { try { const old = JSON.parse(localStorage.getItem(historyKey(userId)) || "[]") as AttemptRecord[]; localStorage.setItem(historyKey(userId), JSON.stringify([record,...old].slice(0,100))); } catch { /* storage unavailable */ } };\n\nexport default function MockExamClient({ questions, loadError, userId }: { questions: MockQuestion[]; loadError: string | null; userId:string }) {
+type AttemptRecord = {
+  id: string;
+  exam: string;
+  paperName: string;
+  completedAt: string;
+  score: number;
+  maxScore: number;
+  attempted: number;
+  correct: number;
+  incorrect: number;
+  unanswered: number;
+  durationSeconds: number;
+  answers: Record<string, SavedAnswer>;
+  questionSnapshot: MockQuestion[];
+};
+const historyKey = (userId: string) => "mockisejee_attempts_" + userId;
+const saveAttempt = (userId: string, record: AttemptRecord) => {
+  try {
+    const old = JSON.parse(localStorage.getItem(historyKey(userId)) || "[]") as AttemptRecord[];
+    localStorage.setItem(historyKey(userId), JSON.stringify([record, ...old].slice(0, 100)));
+  } catch {
+    // Browser storage may be unavailable.
+  }
+};
+
+export default function MockExamClient({ questions, loadError, userId }: { questions: MockQuestion[]; loadError: string | null; userId: string }) {
   const [exam, setExam] = useState<"JEE Main" | "JEE Advanced" | null>(null);
   const [paperChoice, setPaperChoice] = useState<string | null>(null);
   const [started, setStarted] = useState(false);
