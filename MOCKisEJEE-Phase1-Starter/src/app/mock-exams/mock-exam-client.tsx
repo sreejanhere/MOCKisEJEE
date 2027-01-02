@@ -78,7 +78,10 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
   const [calcMemory, setCalcMemory] = useState(0);
   const [calcDegrees, setCalcDegrees] = useState(true);
   const [desktopAllowed, setDesktopAllowed] = useState(true);
-  const [securityNotice, setSecurityNotice] = useState("");\n  const [showInstructions, setShowInstructions] = useState(false);\n  const [securityViolation, setSecurityViolation] = useState(false);\n  const [attemptSaved, setAttemptSaved] = useState(false);
+  const [securityNotice, setSecurityNotice] = useState("");
+  const [showInstructions, setShowInstructions] = useState(false);
+  const [securityViolation, setSecurityViolation] = useState(false);
+  const [attemptSaved, setAttemptSaved] = useState(false);
 
   const available = useMemo(() => exam && paperChoice ? questions.filter(q => q.exam === exam && q.paper === paperChoice) : [], [questions, exam, paperChoice]);
   const result = useMemo(() => paper.reduce((acc, q) => {
