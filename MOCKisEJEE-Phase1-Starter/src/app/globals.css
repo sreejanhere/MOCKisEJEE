@@ -26,3 +26,12 @@
 :root[data-theme="dark"] .welcome-motivation{filter:drop-shadow(0 10px 18px rgba(0,0,0,.24))}
 @media(max-width:800px){.welcome-row{gap:14px}.welcome-motivation{width:clamp(92px,22vw,138px);max-height:175px;margin-right:0}}
 @media(max-width:520px){.welcome-row{align-items:center;gap:8px}.welcome-motivation{width:96px;max-height:142px}.welcome h1{font-size:26px}.welcome-quote{padding:10px 12px;font-size:11px}}
+
+/* JEE 2027 home-page availability and encouragement */
+.status-pill.status-live{background:#e7f8ef;color:#12804a}
+.good-luck-section{padding:62px 24px 58px;text-align:center;background:var(--bg)}
+.good-luck-inner{width:min(100%,900px);margin:0 auto}
+.good-luck-inner h2{font:800 clamp(32px,5.2vw,58px)/1.12 Manrope,sans-serif;letter-spacing:-2px;color:var(--primary);margin:0}
+.good-luck-inner p{font:700 clamp(15px,2vw,20px) Manrope,sans-serif;color:var(--muted);margin:14px 0 0}
+:root[data-theme="dark"] .status-pill.status-live{background:#173b30;color:#8be0b4}
+@media(max-width:520px){.good-luck-section{padding:46px 18px}.good-luck-inner h2{letter-spacing:-1.2px}}
