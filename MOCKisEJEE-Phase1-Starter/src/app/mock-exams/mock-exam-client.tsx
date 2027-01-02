@@ -375,18 +375,22 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
     {securityNotice && securityViolation ? <div role="alert" style={{marginTop:16,padding:14,borderRadius:10,background:"#7a2929",color:"#fff"}}><ShieldAlert size={18}/> {securityNotice}</div> : null}
     {showInstructions ? <div role="dialog" aria-modal="true" aria-labelledby="exam-instructions-title" style={{position:"fixed",inset:0,zIndex:1000,background:"rgba(3,8,20,.82)",display:"grid",placeItems:"center",padding:20}}>
       <div style={{...card,maxWidth:620,width:"100%",maxHeight:"85vh",overflowY:"auto"}}>
-        <p className="section-kicker">BEFORE YOU BEGIN</p><h2 id="exam-instructions-title" style={{fontFamily:"Manrope",fontSize:27}}>Mock test instructions</h2>
+        <p className="section-kicker">IMPORTANT · READ BEFORE STARTING</p><h2 id="exam-instructions-title" style={{fontFamily:"Manrope",fontSize:27}}>Exam rules & anti-cheating policy</h2>
+        <p style={{color:"var(--muted)",lineHeight:1.65}}>Starting this mock test means you have read and accepted the following rules.</p>
         <ol style={{color:"var(--muted)",lineHeight:1.85,paddingLeft:22}}>
-          <li>Keep this exam window open and remain in fullscreen for the entire test.</li>
-          <li>Do not switch tabs, minimize the browser, exit fullscreen, or attempt to use copy/paste or developer shortcuts.</li>
-          <li>A detected tab switch or fullscreen exit invalidates the attempt. Your answers will be discarded and you must restart from question 1.</li>
-          <li>You have 3 hours. The test submits automatically when the timer reaches zero.</li>
-          <li>Use the question palette to navigate. Mark questions for review if needed.</li>
-          <li>Marking scheme: +4 for correct and −1 for incorrect answers, unless a question displays a different value.</li>
-          <li>After submission, review subject and chapter performance to identify topics that need more practice.</li>
-          <li>Use a stable power supply and internet connection. Do not refresh or close the browser during the test.</li>
+          <li><strong>One attempt only:</strong> Each student may start each mock paper once. The attempt is reserved when you enter the exam. It cannot be reset, restarted or retaken, even if you leave before submitting.</li>
+          <li><strong>Same paper, shuffled delivery:</strong> Every student receives the same questions and answer key. Question order and MCQ option order are shuffled for each attempt. Correct answers are remapped to match the shuffled options.</li>
+          <li><strong>Fullscreen required:</strong> Remain in fullscreen and keep this exam window active for the entire test.</li>
+          <li><strong>No tab switching:</strong> Do not switch tabs, minimise the browser, change windows or leave the exam page. A detected tab switch or loss of fullscreen forfeits the attempt and discards your answers. You will not be allowed to retake that paper.</li>
+          <li><strong>No refresh or closing:</strong> Do not refresh the page, close the tab/browser or navigate away. The attempt is not resumable and remains used.</li>
+          <li><strong>Anti-cheating restrictions:</strong> Copy, cut, paste, text selection, dragging, right-click/context menu and common browser/developer keyboard shortcuts are blocked while the exam is active. Do not try to bypass these restrictions.</li>
+          <li><strong>Time limit:</strong> You have 3 hours. The test submits automatically when the timer reaches zero.</li>
+          <li><strong>Navigation:</strong> Use the question palette to move between questions and mark questions for review. Your selected answers are kept during the active attempt.</li>
+          <li><strong>Marking scheme:</strong> +4 for a correct answer and −1 for an incorrect answer, unless a question displays a different marking value. Unanswered questions receive zero.</li>
+          <li><strong>Submission and results:</strong> You may submit before the timer ends. Once submitted, review your score and subject/chapter performance. Submission is final.</li>
+          <li><strong>Technical readiness:</strong> Use a stable internet connection and reliable power supply. Do not close or reload the browser during the exam.</li>
         </ol>
-        <p style={{fontSize:12,color:"var(--muted)"}}>Browser restrictions deter common actions but cannot prevent operating-system screenshots or external recording devices.</p>
+        <p style={{fontSize:12,color:"var(--muted)"}}>Anti-cheat checks are browser-based deterrents, not guaranteed proctoring. They cannot reliably detect every form of cheating, another device, operating-system screenshots or external recording. Do not assume those actions are technically blocked.</p>
         <div style={{display:"flex",justifyContent:"flex-end",gap:10,flexWrap:"wrap"}}><button onClick={()=>setShowInstructions(false)} style={{...button,background:"var(--soft)",color:"var(--text)"}}>Go back</button><button onClick={start} style={button}>I understand — enter fullscreen <ArrowRight size={15}/></button></div>
       </div>
     </div> : null}
