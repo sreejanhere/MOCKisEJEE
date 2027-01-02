@@ -235,12 +235,30 @@ type AttemptRecord = { id:string; exam:string; paperName:string; completedAt:str
       <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>3 hours</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Timer duration</p></div>
     </div>
     <ul style={{ color: "var(--muted)", lineHeight: 1.9, paddingLeft: 22 }}><li>Questions are shuffled for each attempt.</li><li>Use the question palette to navigate and mark questions for review.</li><li>Marking is +4 / −1.</li><li>Completed results and topic analysis are saved in this browser for your dashboard.</li><li>Tab switching or exiting fullscreen invalidates the attempt; restart from question 1.</li></ul>
-    <div style={{ display: "flex", gap: 10, marginTop: 24, flexWrap: "wrap" }}><button onClick={() => { setExam(null); setPaperChoice(null); }} style={{ ...button, background: "var(--soft)", color: "var(--text)" }}><ArrowLeft size={15}/> Back</button><button onClick={start} style={button}>Start mock test <ArrowRight size={15}/></button></div>
+    <div style={{ display: "flex", gap: 10, marginTop: 24, flexWrap: "wrap" }}><button onClick={() => { setExam(null); setPaperChoice(null); }} style={{ ...button, background: "var(--soft)", color: "var(--text)" }}><ArrowLeft size={15}/> Back</button><button onClick={() => setShowInstructions(true)} style={button}>Read instructions & start <ArrowRight size={15}/></button></div>
+    {securityNotice && securityViolation ? <div role="alert" style={{marginTop:16,padding:14,borderRadius:10,background:"#7a2929",color:"#fff"}}><ShieldAlert size={18}/> {securityNotice}</div> : null}
+    {showInstructions ? <div role="dialog" aria-modal="true" aria-labelledby="exam-instructions-title" style={{position:"fixed",inset:0,zIndex:1000,background:"rgba(3,8,20,.82)",display:"grid",placeItems:"center",padding:20}}>
+      <div style={{...card,maxWidth:620,width:"100%",maxHeight:"85vh",overflowY:"auto"}}>
+        <p className="section-kicker">BEFORE YOU BEGIN</p><h2 id="exam-instructions-title" style={{fontFamily:"Manrope",fontSize:27}}>Mock test instructions</h2>
+        <ol style={{color:"var(--muted)",lineHeight:1.85,paddingLeft:22}}>
+          <li>Keep this exam window open and remain in fullscreen for the entire test.</li>
+          <li>Do not switch tabs, minimize the browser, exit fullscreen, or attempt to use copy/paste or developer shortcuts.</li>
+          <li>A detected tab switch or fullscreen exit invalidates the attempt. Your answers will be discarded and you must restart from question 1.</li>
+          <li>You have 3 hours. The test submits automatically when the timer reaches zero.</li>
+          <li>Use the question palette to navigate. Mark questions for review if needed.</li>
+          <li>Marking scheme: +4 for correct and −1 for incorrect answers, unless a question displays a different value.</li>
+          <li>After submission, review subject and chapter performance to identify topics that need more practice.</li>
+          <li>Use a stable power supply and internet connection. Do not refresh or close the browser during the test.</li>
+        </ol>
+        <p style={{fontSize:12,color:"var(--muted)"}}>Browser restrictions deter common actions but cannot prevent operating-system screenshots or external recording devices.</p>
+        <div style={{display:"flex",justifyContent:"flex-end",gap:10,flexWrap:"wrap"}}><button onClick={()=>setShowInstructions(false)} style={{...button,background:"var(--soft)",color:"var(--text)"}}>Go back</button><button onClick={start} style={button}>I understand — enter fullscreen <ArrowRight size={15}/></button></div>
+      </div>
+    </div> : null}
   </section>;
 
   if (submitted || showResult) return <section style={{ maxWidth: 820, margin: "20px auto", ...card }}>
     {securityNotice ? <div role="alert" style={{ padding: 14, borderRadius: 10, background: "#7a2929", color: "#fff", marginBottom: 16 }}>{securityNotice}</div> : null}
-    <CheckCircle2 size={34} color="#16a477"/><p className="section-kicker">MOCK COMPLETED</p><h1 style={{ fontFamily: "Manrope", fontSize: 34 }}>Your result</h1>
+    <CheckCircle2 size={34} color="#16a477"/><p className="section-kicker">MOCK COMPLETED</p><p style={{fontSize:12,color:"var(--muted)"}}>{attemptSaved ? "Result saved to your dashboard on this browser." : "Saving your result…"}</p><h1 style={{ fontFamily: "Manrope", fontSize: 34 }}>Your result</h1>
     <div style={{ fontSize: 42, fontWeight: 800, margin: "12px 0" }}>{paper.some(item => item.correct_answer === null) ? "Pending" : result.score} <span style={{ fontSize: 16, color: "var(--muted)" }}>{paper.some(item => item.correct_answer === null) ? "answer-key scoring" : "marks"}</span></div>
     <p style={{ color: "var(--muted)" }}>Correct: {result.correct} · Incorrect: {result.incorrect} · Attempted: {result.attempted} / {paper.length}{paper.some(item => item.correct_answer === null) ? " · Answer key not provided; score is unavailable" : ""}</p>
     {paper.map((item, i) => <div key={item.id} style={{ borderTop: "1px solid var(--line)", padding: "16px 0" }}>
