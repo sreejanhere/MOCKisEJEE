@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, Flag, RotateCcw, ShieldAlert } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
 export type MockQuestion = {
   id: string;
@@ -49,16 +50,6 @@ type AttemptRecord = {
   answers: Record<string, SavedAnswer>;
   questionSnapshot: MockQuestion[];
 };
-const historyKey = (userId: string) => "mockisejee_attempts_" + userId;
-const saveAttempt = (userId: string, record: AttemptRecord) => {
-  try {
-    const old = JSON.parse(localStorage.getItem(historyKey(userId)) || "[]") as AttemptRecord[];
-    localStorage.setItem(historyKey(userId), JSON.stringify([record, ...old].slice(0, 100)));
-  } catch {
-    // Browser storage may be unavailable.
-  }
-};
-
 export default function MockExamClient({ questions, loadError, userId }: { questions: MockQuestion[]; loadError: string | null; userId: string }) {
   const [exam, setExam] = useState<"JEE Main" | "JEE Advanced" | null>(null);
   const [paperChoice, setPaperChoice] = useState<string | null>(null);
@@ -94,15 +85,34 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
 
   useEffect(() => {
     if (!submitted || securityViolation || attemptSaved || paper.length === 0) return;
-    saveAttempt(userId, {
+    const record: AttemptRecord = {
       id: String(Date.now()), exam: exam ?? "JEE Main", paperName: paperChoice ?? "Mock paper",
       completedAt: new Date().toISOString(), score: result.score,
       maxScore: paper.reduce((sum, item) => sum + (item.marks_positive ?? 4), 0),
       attempted: result.attempted, correct: result.correct, incorrect: result.incorrect,
       unanswered: paper.length - result.attempted, durationSeconds: 10800 - seconds,
       answers, questionSnapshot: paper
-    });
-    setAttemptSaved(true);
+    };
+    let cancelled = false;
+    const persist = async () => {
+      try {
+        const supabase = createClient();
+        const { error } = await supabase.from("mock_attempts").upsert({
+          user_id: userId, attempt_id: record.id, exam: record.exam, paper_name: record.paperName,
+          completed_at: record.completedAt, score: record.score, max_score: record.maxScore,
+          attempted: record.attempted, correct: record.correct, incorrect: record.incorrect,
+          unanswered: record.unanswered, duration_seconds: record.durationSeconds,
+          answers: record.answers, question_snapshot: record.questionSnapshot
+        }, { onConflict: "user_id,attempt_id", ignoreDuplicates: true });
+        if (error) throw error;
+        if (!cancelled) setAttemptSaved(true);
+      } catch (error) {
+        console.error("Could not save mock attempt:", error);
+        if (!cancelled) setSecurityNotice("Your result could not be saved to your account. Please check your connection and contact support before leaving this page.");
+      }
+    };
+    void persist();
+    return () => { cancelled = true; };
   }, [submitted, securityViolation, attemptSaved, paper, userId, exam, paperChoice, result, seconds, answers]);
   useEffect(() => {
     const checkDevice = () => {
@@ -282,7 +292,7 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
       <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>{available.length}</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Questions included</p></div>
       <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>3 hours</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Timer duration</p></div>
     </div>
-    <ul style={{ color: "var(--muted)", lineHeight: 1.9, paddingLeft: 22 }}><li>Questions are shuffled for each attempt.</li><li>Use the question palette to navigate and mark questions for review.</li><li>Marking is +4 / −1.</li><li>Completed results and topic analysis are saved in this browser for your dashboard.</li><li>Tab switching or exiting fullscreen invalidates the attempt; restart from question 1.</li></ul>
+    <ul style={{ color: "var(--muted)", lineHeight: 1.9, paddingLeft: 22 }}><li>Questions are shuffled for each attempt.</li><li>Use the question palette to navigate and mark questions for review.</li><li>Marking is +4 / −1.</li><li>Completed results and topic analysis are saved securely to your student account.</li><li>Tab switching or exiting fullscreen invalidates the attempt; restart from question 1.</li></ul>
     <div style={{ display: "flex", gap: 10, marginTop: 24, flexWrap: "wrap" }}><button onClick={() => { setExam(null); setPaperChoice(null); }} style={{ ...button, background: "var(--soft)", color: "var(--text)" }}><ArrowLeft size={15}/> Back</button><button onClick={() => setShowInstructions(true)} style={button}>Read instructions & start <ArrowRight size={15}/></button></div>
     {securityNotice && securityViolation ? <div role="alert" style={{marginTop:16,padding:14,borderRadius:10,background:"#7a2929",color:"#fff"}}><ShieldAlert size={18}/> {securityNotice}</div> : null}
     {showInstructions ? <div role="dialog" aria-modal="true" aria-labelledby="exam-instructions-title" style={{position:"fixed",inset:0,zIndex:1000,background:"rgba(3,8,20,.82)",display:"grid",placeItems:"center",padding:20}}>
@@ -306,7 +316,7 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
 
   if (submitted || showResult) return <section style={{ maxWidth: 820, margin: "20px auto", ...card }}>
     {securityNotice ? <div role="alert" style={{ padding: 14, borderRadius: 10, background: "#7a2929", color: "#fff", marginBottom: 16 }}>{securityNotice}</div> : null}
-    <CheckCircle2 size={34} color="#16a477"/><p className="section-kicker">MOCK COMPLETED</p><p style={{fontSize:12,color:"var(--muted)"}}>{attemptSaved ? "Result saved to your dashboard on this browser." : "Saving your result…"}</p><h1 style={{ fontFamily: "Manrope", fontSize: 34 }}>Your result</h1>
+    <CheckCircle2 size={34} color="#16a477"/><p className="section-kicker">MOCK COMPLETED</p><p style={{fontSize:12,color:"var(--muted)"}}>{attemptSaved ? "Result saved to your student account." : "Saving your result to your account…"}</p><h1 style={{ fontFamily: "Manrope", fontSize: 34 }}>Your result</h1>
     <div style={{ fontSize: 42, fontWeight: 800, margin: "12px 0" }}>{paper.some(item => item.correct_answer === null) ? "Pending" : result.score} <span style={{ fontSize: 16, color: "var(--muted)" }}>{paper.some(item => item.correct_answer === null) ? "answer-key scoring" : "marks"}</span></div>
     <p style={{ color: "var(--muted)" }}>Correct: {result.correct} · Incorrect: {result.incorrect} · Attempted: {result.attempted} / {paper.length}{paper.some(item => item.correct_answer === null) ? " · Answer key not provided; score is unavailable" : ""}</p>
     {paper.map((item, i) => <div key={item.id} style={{ borderTop: "1px solid var(--line)", padding: "16px 0" }}>
