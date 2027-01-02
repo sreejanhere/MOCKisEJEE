@@ -65,6 +65,18 @@ type AttemptRecord = { id:string; exam:string; paperName:string; completedAt:str
   }, { score: 0, correct: 0, incorrect: 0, attempted: 0, pending: 0 }), [paper, answers]);
 
   useEffect(() => {
+    if (!submitted || securityViolation || attemptSaved || paper.length === 0) return;
+    saveAttempt(userId, {
+      id: String(Date.now()), exam: exam ?? "JEE Main", paperName: paperChoice ?? "Mock paper",
+      completedAt: new Date().toISOString(), score: result.score,
+      maxScore: paper.reduce((sum, item) => sum + (item.marks_positive ?? 4), 0),
+      attempted: result.attempted, correct: result.correct, incorrect: result.incorrect,
+      unanswered: paper.length - result.attempted, durationSeconds: 10800 - seconds,
+      answers, questionSnapshot: paper
+    });
+    setAttemptSaved(true);
+  }, [submitted, securityViolation, attemptSaved, paper, userId, exam, paperChoice, result, seconds, answers]);
+  useEffect(() => {
     const checkDevice = () => {
       const mobileUA = /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(navigator.userAgent);
       setDesktopAllowed(!mobileUA && window.matchMedia("(min-width: 900px) and (pointer: fine)").matches);
@@ -175,6 +187,9 @@ type AttemptRecord = { id:string; exam:string; paperName:string; completedAt:str
       return;
     }
     setSecurityNotice("");
+    setSecurityViolation(false);
+    setAttemptSaved(false);
+    setShowInstructions(false);
     const shuffled = ["Mathematics", "Physics", "Chemistry"].flatMap(subject => available.filter(item => item.subject === subject).sort(() => Math.random() - 0.5));
     setPaper(shuffled);
     setAnswers({});
