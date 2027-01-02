@@ -77,9 +77,14 @@ type AttemptRecord = { id:string; exam:string; paperName:string; completedAt:str
   useEffect(() => {
     if (!started || submitted) return;
     const stopAttempt = (reason: string) => {
-      setSecurityNotice(reason);
-      setSubmitted(true);
+      setSecurityNotice(reason + " This attempt has been invalidated. All answers were discarded. Restart from question 1.");
+      setSecurityViolation(true);
       setStarted(false);
+      setSubmitted(false);
+      setShowResult(false);
+      setAnswers({});
+      setMarked([]);
+      setPaper([]);
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     };
     const onVisibility = () => {
