@@ -446,7 +446,7 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
         <p style={{fontWeight:700}}>Are you sure you want to continue?</p>
         <div style={{display:"flex",justifyContent:"flex-end",gap:10,flexWrap:"wrap",marginTop:18}}>
           <button style={{...button,background:"var(--soft)",color:"var(--text)"}} onClick={async()=>{setViolationPrompt(null);if(!document.fullscreenElement){try{await document.documentElement.requestFullscreen();}catch{setSecurityNotice("Please return to fullscreen to continue the test.");}}}}>No, return to test</button>
-          <button style={{...button,background:"#a33131"}} onClick={()=>{setViolationPrompt(null);void completeAttempt();}}>Yes, submit test</button>
+          <button style={{...button,background:"#a33131"}} onClick={()=>{setViolationPrompt(null);void completeAttempt();if(document.fullscreenElement)void document.exitFullscreen().catch(()=>undefined);}}>Yes, submit test</button>
         </div>
       </div>
     </div> : null}
