@@ -24,7 +24,7 @@ export type MockQuestion = {
 
 type SavedAnswer = string | string[];
 
-const normalise = (value: string) => value.trim().toLowerCase().replace(/\\s+/g, "");
+const normalise = (value: string) => value.trim().toLowerCase().replace(/\s+/g, "");
 const sameAnswer = (given: SavedAnswer | undefined, correct: string | string[] | null) => {
   if (given === undefined || correct === null) return false;
   if (Array.isArray(correct)) {
