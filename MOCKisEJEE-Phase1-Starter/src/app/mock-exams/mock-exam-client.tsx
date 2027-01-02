@@ -275,7 +275,7 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
           const counts = ["Mathematics","Physics","Chemistry"].map(subject => list.filter(item => item.subject === subject).length);
           return <article key={name} style={card}>
             <span className="section-kicker">FULL-LENGTH MOCK · 2026</span>
-            <h2 style={{ margin: "12px 0" }}>{name.includes("02") ? "Mock Paper 02" : "Mock Paper 01"}</h2>
+            <h2 style={{ margin: "12px 0" }}>{name.includes("03") ? "Mock Paper 03" : name.includes("02") ? "Mock Paper 02" : "Mock Paper 01"}</h2>
             <p style={{ color: "var(--muted)", fontSize: 14 }}>75 questions · 300 marks · 3 hours</p>
             <p style={{ color: "var(--muted)", fontSize: 13 }}>Mathematics {counts[0]} · Physics {counts[1]} · Chemistry {counts[2]}</p>
             <button disabled={list.length !== 75 || counts.some(count => count !== 25)} onClick={() => setPaperChoice(name)} style={{ ...button, opacity: list.length !== 75 || counts.some(count => count !== 25) ? .5 : 1 }}>Select paper <ArrowRight size={15}/></button>
