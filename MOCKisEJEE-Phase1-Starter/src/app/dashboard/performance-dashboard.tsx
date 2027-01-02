@@ -6,7 +6,7 @@ import { Activity, BookOpenCheck, Target, TrendingDown } from "lucide-react";
 type Question = { id:string; subject:string; chapter:string; topic:string|null; correct_answer:string|string[]|null; marks_positive:number|null; marks_negative:number|null; question_text:string; solution:string|null };
 type Attempt = { id:string; exam:string; paperName:string; completedAt:string; score:number; maxScore:number; attempted:number; correct:number; incorrect:number; unanswered:number; durationSeconds:number; answers:Record<string,string|string[]>; questionSnapshot:Question[] };
 const key = (userId:string) => "mockisejee_attempts_" + userId;
-const norm = (v:string) => v.trim().toLowerCase().replace(/\\s+/g,"");
+const norm = (v:string) => v.trim().toLowerCase().replace(/\s+/g,"");
 function isCorrect(given:string|string[]|undefined, correct:string|string[]|null) {
   if (given === undefined || correct === null) return false;
   if (Array.isArray(correct)) {
