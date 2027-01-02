@@ -1,20 +1,20 @@
 -- Security hardening for existing MOCKisEJEE tables.
--- Safe to run after the original profiles and mock_attempts migrations.
+-- Safe to run after the original mock_attempts migration.
+-- The profiles table is optional in older deployments, so guard it.
 
--- Keep profile rows private to the authenticated owner. The auth trigger
--- remains able to create/update profile rows because it runs as its owner.
-alter table public.profiles enable row level security;
-drop policy if exists "Users can read their own profile" on public.profiles;
-drop policy if exists "Users can insert their own profile" on public.profiles;
-drop policy if exists "Users can update their own profile" on public.profiles;
-drop policy if exists "Authenticated users can read their own profile" on public.profiles;
-create policy "Authenticated users can read their own profile"
-  on public.profiles for select
-  to authenticated
-  using (auth.uid() = id);
-
-revoke all on table public.profiles from anon, authenticated;
-grant select on table public.profiles to authenticated;
+do $$
+begin
+  if to_regclass('public.profiles') is not null then
+    execute 'alter table public.profiles enable row level security';
+    execute 'drop policy if exists "Users can read their own profile" on public.profiles';
+    execute 'drop policy if exists "Users can insert their own profile" on public.profiles';
+    execute 'drop policy if exists "Users can update their own profile" on public.profiles';
+    execute 'drop policy if exists "Authenticated users can read their own profile" on public.profiles';
+    execute 'create policy "Authenticated users can read their own profile" on public.profiles for select to authenticated using (auth.uid() = id)';
+    execute 'revoke all on table public.profiles from anon, authenticated';
+    execute 'grant select on table public.profiles to authenticated';
+  end if;
+end $$;
 
 -- Students may read and create their own attempts. They cannot edit or delete
 -- saved results through the public client API. The app uses INSERT ... DO NOTHING
@@ -39,5 +39,4 @@ create policy "Authenticated students can insert their own mock attempts"
 revoke all on table public.mock_attempts from anon, authenticated;
 grant select, insert on table public.mock_attempts to authenticated;
 
--- Ensure anonymous visitors cannot access private profile or attempt data.
 -- No DELETE policy is created for either table.
