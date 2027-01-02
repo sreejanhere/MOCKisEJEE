@@ -5,7 +5,6 @@ import { Activity, BookOpenCheck, Target, TrendingDown } from "lucide-react";
 
 type Question = { id:string; subject:string; chapter:string; topic:string|null; correct_answer:string|string[]|null; marks_positive:number|null; marks_negative:number|null; question_text:string; solution:string|null };
 type Attempt = { id:string; exam:string; paperName:string; completedAt:string; score:number; maxScore:number; attempted:number; correct:number; incorrect:number; unanswered:number; durationSeconds:number; answers:Record<string,string|string[]>; questionSnapshot:Question[] };
-const key = (userId:string) => "mockisejee_attempts_" + userId;
 const norm = (v:string) => v.trim().toLowerCase().replace(/\s+/g,"");
 function isCorrect(given:string|string[]|undefined, correct:string|string[]|null) {
   if (given === undefined || correct === null) return false;
@@ -16,13 +15,9 @@ function isCorrect(given:string|string[]|undefined, correct:string|string[]|null
   }
   return norm(Array.isArray(given) ? given.join(",") : given) === norm(correct);
 }
-export default function PerformanceDashboard({userId}:{userId:string}) {
-  const [attempts,setAttempts] = useState<Attempt[]>([]);
+export default function PerformanceDashboard({initialAttempts, historyError}:{initialAttempts:Attempt[]; historyError:string|null}) {
+  const [attempts] = useState<Attempt[]>(initialAttempts);
   const [selected,setSelected] = useState<string|null>(null);
-  useEffect(()=>{
-    try { setAttempts(JSON.parse(localStorage.getItem(key(userId)) || "[]") as Attempt[]); }
-    catch { setAttempts([]); }
-  },[userId]);
   const latest = attempts[0];
   const topics = useMemo(()=>{
     const map = new Map<string,{subject:string;chapter:string;attempted:number;correct:number;total:number}>();
@@ -46,7 +41,8 @@ export default function PerformanceDashboard({userId}:{userId:string}) {
   const weak=topics.slice(0,5);
   return <section id="performance-analysis" style={{marginTop:30,scrollMarginTop:28}}>
     <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:16}}><Activity/><div><span className="section-kicker">YOUR PROGRESS</span><h2 style={{fontFamily:"Manrope",fontSize:25,margin:"4px 0"}}>Performance dashboard</h2></div></div>
-    {attempts.length===0 ? <div style={card}><h3>No completed mocks yet</h3><p style={{color:"var(--muted)"}}>Your scores, accuracy and weaker topics will appear here after you complete a mock test. Your results are currently stored in this browser.</p></div> : <>
+    {historyError ? <div role="alert" style={{...card,marginBottom:16,borderColor:"#c07824"}}><strong>Account history is not ready yet</strong><p style={{color:"var(--muted)"}}>{historyError}</p></div> : null}
+    {attempts.length===0 ? <div style={card}><h3>No completed mocks yet</h3><p style={{color:"var(--muted)"}}>Your scores, accuracy and weaker topics will appear here after you complete a mock test. Results are saved to your account and will be available when you sign in on another device.</p></div> : <>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:12,marginBottom:16}}>
         <div style={card}><BookOpenCheck/><p style={{color:"var(--muted)",fontSize:12}}>Completed mocks</p><strong style={{fontSize:27}}>{attempts.length}</strong></div>
         <div style={card}><Target/><p style={{color:"var(--muted)",fontSize:12}}>Latest score</p><strong style={{fontSize:27}}>{latest.score} / {latest.maxScore}</strong></div>
