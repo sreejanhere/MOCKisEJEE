@@ -99,16 +99,19 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
   const [attemptSaved, setAttemptSaved] = useState(false);
   const [alreadyAttempted, setAlreadyAttempted] = useState(false);
   const [checkingAttempt, setCheckingAttempt] = useState(false);
+  const [attemptCheckFailed, setAttemptCheckFailed] = useState(false);
 
   const available = useMemo(() => exam && paperChoice ? questions.filter(q => q.exam === exam && q.paper === paperChoice) : [], [questions, exam, paperChoice]);
   useEffect(() => {
     if (!userId || !exam || !paperChoice) {
       setAlreadyAttempted(false);
       setCheckingAttempt(false);
+      setAttemptCheckFailed(false);
       return;
     }
     let cancelled = false;
     setCheckingAttempt(true);
+    setAttemptCheckFailed(false);
     const checkAttempt = async () => {
       try {
         const supabase = createClient();
@@ -118,7 +121,10 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
         if (!cancelled) setAlreadyAttempted(Boolean(data));
       } catch (error) {
         console.error("Could not check previous mock attempt:", error);
-        if (!cancelled) setSecurityNotice("We couldn't verify whether this paper has already been attempted. Please refresh or try again later.");
+        if (!cancelled) {
+          setAttemptCheckFailed(true);
+          setSecurityNotice("We couldn't verify your attempt history. Please try again later; the test cannot start until verification succeeds.");
+        }
       } finally {
         if (!cancelled) setCheckingAttempt(false);
       }
@@ -377,7 +383,7 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
     <ul style={{ color: "var(--muted)", lineHeight: 1.9, paddingLeft: 22 }}><li>Each student can start this paper only once.</li><li>Use the question palette to navigate and mark questions for review.</li><li>Marking is +4 / −1.</li><li>Completed results and topic analysis are saved securely to your student account.</li><li>Switching tabs or exiting fullscreen forfeits your one allowed attempt.</li></ul>
     {checkingAttempt ? <p style={{color:"var(--muted)"}}>Checking your attempt history…</p> : alreadyAttempted ? <div role="alert" style={{marginTop:14,padding:14,borderRadius:10,background:"#7a2929",color:"#fff"}}>You have already submitted this paper. Review is available, but another attempt is not allowed.</div> : null}
     {securityNotice && !securityViolation ? <div role="alert" style={{marginTop:14,padding:14,borderRadius:10,background:"#7a2929",color:"#fff"}}>{securityNotice}</div> : null}
-    <div style={{ display: "flex", gap: 10, marginTop: 24, flexWrap: "wrap" }}><button onClick={() => { setExam(null); setPaperChoice(null); }} style={{ ...button, background: "var(--soft)", color: "var(--text)" }}><ArrowLeft size={15}/> Back</button><button disabled={alreadyAttempted || checkingAttempt} onClick={() => setShowInstructions(true)} style={{...button,opacity: alreadyAttempted || checkingAttempt ? 0.5 : 1,cursor:alreadyAttempted||checkingAttempt?"not-allowed":"pointer"}}>{checkingAttempt?"Checking…":alreadyAttempted?"Already attempted":"Read instructions & start"} <ArrowRight size={15}/></button></div>
+    <div style={{ display: "flex", gap: 10, marginTop: 24, flexWrap: "wrap" }}><button onClick={() => { setExam(null); setPaperChoice(null); }} style={{ ...button, background: "var(--soft)", color: "var(--text)" }}><ArrowLeft size={15}/> Back</button><button disabled={alreadyAttempted || checkingAttempt || attemptCheckFailed} onClick={() => setShowInstructions(true)} style={{...button,opacity: alreadyAttempted || checkingAttempt || attemptCheckFailed ? 0.5 : 1,cursor:alreadyAttempted||checkingAttempt||attemptCheckFailed?"not-allowed":"pointer"}}>{checkingAttempt?"Checking…":alreadyAttempted?"Already attempted":attemptCheckFailed?"Verification unavailable":"Read instructions & start"} <ArrowRight size={15}/></button></div>
     {securityNotice && securityViolation ? <div role="alert" style={{marginTop:16,padding:14,borderRadius:10,background:"#7a2929",color:"#fff"}}><ShieldAlert size={18}/> {securityNotice}</div> : null}
     {showInstructions ? <div role="dialog" aria-modal="true" aria-labelledby="exam-instructions-title" style={{position:"fixed",inset:0,zIndex:1000,background:"rgba(3,8,20,.82)",display:"grid",placeItems:"center",padding:20}}>
       <div style={{...card,maxWidth:620,width:"100%",maxHeight:"85vh",overflowY:"auto"}}>
