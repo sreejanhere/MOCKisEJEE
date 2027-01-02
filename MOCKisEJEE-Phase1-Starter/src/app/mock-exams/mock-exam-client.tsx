@@ -394,7 +394,7 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
           
           <li><strong>Fullscreen required:</strong> Remain in fullscreen and keep this exam window active for the entire test.</li>
           <li><strong>No tab switching:</strong> Do not switch tabs, minimise the browser, change windows or leave the exam page. A detected tab switch or loss of fullscreen forfeits the attempt and discards your answers. You will not be allowed to retake that paper.</li>
-          <li><strong>No refresh or closing:</strong> Do not refresh the page, close the tab/browser or navigate away. The attempt is not resumable and remains used.</li>
+          <li><strong>No refresh or closing:</strong> Do not refresh the page, close the tab/browser or navigate away. Your answers may be lost and the active test cannot be resumed.</li>
           <li><strong>Anti-cheating restrictions:</strong> Copy, cut, paste, text selection, dragging, right-click/context menu and common browser/developer keyboard shortcuts are blocked while the exam is active. Do not try to bypass these restrictions.</li>
           <li><strong>Time limit:</strong> You have 3 hours. The test submits automatically when the timer reaches zero.</li>
           <li><strong>Navigation:</strong> Use the question palette to move between questions and mark questions for review. Your selected answers are kept during the active attempt.</li>
