@@ -26,6 +26,30 @@ export type MockQuestion = {
 type SavedAnswer = string | string[];
 
 const normalise = (value: string) => value.trim().toLowerCase().replace(/\s+/g, "");
+const shuffleArray = <T,>(items: T[]): T[] => {
+  const shuffled = [...items];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+};
+const shuffleQuestionOptions = (question: MockQuestion): MockQuestion => {
+  if (!question.options || question.options.length < 2) return question;
+  const shuffledOptions = shuffleArray(question.options);
+  const labels = ["A", "B", "C", "D", "E", "F"];
+  const remap = new Map<string, string>();
+  const options = shuffledOptions.map((option, index) => {
+    const nextLabel = labels[index] ?? String(index + 1);
+    remap.set(option.label, nextLabel);
+    return { ...option, label: nextLabel };
+  });
+  const correct = question.correct_answer;
+  const correct_answer = Array.isArray(correct)
+    ? correct.map(value => remap.get(value) ?? value)
+    : typeof correct === "string" ? (remap.get(correct) ?? correct) : correct;
+  return { ...question, options, correct_answer };
+};
 const sameAnswer = (given: SavedAnswer | undefined, correct: string | string[] | null) => {
   if (given === undefined || correct === null) return false;
   if (Array.isArray(correct)) {
@@ -73,8 +97,36 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
   const [showInstructions, setShowInstructions] = useState(false);
   const [securityViolation, setSecurityViolation] = useState(false);
   const [attemptSaved, setAttemptSaved] = useState(false);
+  const [alreadyAttempted, setAlreadyAttempted] = useState(false);
+  const [checkingAttempt, setCheckingAttempt] = useState(false);
 
   const available = useMemo(() => exam && paperChoice ? questions.filter(q => q.exam === exam && q.paper === paperChoice) : [], [questions, exam, paperChoice]);
+  useEffect(() => {
+    if (!userId || !exam || !paperChoice) {
+      setAlreadyAttempted(false);
+      setCheckingAttempt(false);
+      return;
+    }
+    let cancelled = false;
+    setCheckingAttempt(true);
+    const checkAttempt = async () => {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase.from("mock_exam_locks")
+          .select("paper_name").eq("user_id", userId).eq("exam", exam).eq("paper_name", paperChoice).maybeSingle();
+        if (error) throw error;
+        if (!cancelled) setAlreadyAttempted(Boolean(data));
+      } catch (error) {
+        console.error("Could not check previous mock attempt:", error);
+        if (!cancelled) setSecurityNotice("We couldn't verify whether this paper has already been attempted. Please refresh or try again later.");
+      } finally {
+        if (!cancelled) setCheckingAttempt(false);
+      }
+    };
+    void checkAttempt();
+    return () => { cancelled = true; };
+  }, [userId, exam, paperChoice]);
+
   const result = useMemo(() => paper.reduce((acc, q) => {
     const given = answers[q.id];
     if (given === undefined) return acc;
@@ -127,7 +179,7 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
   useEffect(() => {
     if (!started || submitted) return;
     const stopAttempt = (reason: string) => {
-      setSecurityNotice(reason + " This attempt has been invalidated. All answers were discarded. Restart from question 1.");
+      setSecurityNotice(reason + " This one-time attempt has been forfeited. All answers were discarded, and this paper cannot be attempted again.");
       setSecurityViolation(true);
       setStarted(false);
       setSubmitted(false);
@@ -218,17 +270,41 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
   };
 
   const start = async () => {
+    if (alreadyAttempted || checkingAttempt || !exam || !paperChoice) return;
     try {
       await document.documentElement.requestFullscreen();
     } catch {
       setSecurityNotice("Fullscreen permission is required. Allow fullscreen and start the test again.");
       return;
     }
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.from("mock_exam_locks").insert({
+        user_id: userId, exam, paper_name: paperChoice
+      });
+      if (error) {
+        if (error.code === "23505") {
+          setAlreadyAttempted(true);
+          setSecurityNotice("You have already started or completed this paper. Each student gets only one attempt per mock paper.");
+        } else {
+          setSecurityNotice("We couldn't reserve your one allowed attempt. No test has started. Please try again.");
+        }
+        if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+        return;
+      }
+    } catch (error) {
+      console.error("Could not reserve mock attempt:", error);
+      setSecurityNotice("We couldn't reserve your one allowed attempt. No test has started. Please try again.");
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+      return;
+    }
     setSecurityNotice("");
     setSecurityViolation(false);
     setAttemptSaved(false);
     setShowInstructions(false);
-    const shuffled = ["Mathematics", "Physics", "Chemistry"].flatMap(subject => available.filter(item => item.subject === subject).sort(() => Math.random() - 0.5));
+    const shuffled = ["Mathematics", "Physics", "Chemistry"].flatMap(subject =>
+      shuffleArray(available.filter(item => item.subject === subject)).map(shuffleQuestionOptions)
+    );
     setPaper(shuffled);
     setAnswers({});
     setMarked([]);
@@ -292,8 +368,10 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
       <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>{available.length}</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Questions included</p></div>
       <div style={{ background: "var(--soft)", borderRadius: 10, padding: 15 }}><strong>3 hours</strong><p style={{ margin: "5px 0 0", color: "var(--muted)", fontSize: 13 }}>Timer duration</p></div>
     </div>
-    <ul style={{ color: "var(--muted)", lineHeight: 1.9, paddingLeft: 22 }}><li>Questions are shuffled for each attempt.</li><li>Use the question palette to navigate and mark questions for review.</li><li>Marking is +4 / −1.</li><li>Completed results and topic analysis are saved securely to your student account.</li><li>Tab switching or exiting fullscreen invalidates the attempt; restart from question 1.</li></ul>
-    <div style={{ display: "flex", gap: 10, marginTop: 24, flexWrap: "wrap" }}><button onClick={() => { setExam(null); setPaperChoice(null); }} style={{ ...button, background: "var(--soft)", color: "var(--text)" }}><ArrowLeft size={15}/> Back</button><button onClick={() => setShowInstructions(true)} style={button}>Read instructions & start <ArrowRight size={15}/></button></div>
+    <ul style={{ color: "var(--muted)", lineHeight: 1.9, paddingLeft: 22 }}><li>The same question set is provided to every student, but question order and MCQ option order are shuffled for each student.</li><li>Each student can start this paper only once.</li><li>Use the question palette to navigate and mark questions for review.</li><li>Marking is +4 / −1.</li><li>Completed results and topic analysis are saved securely to your student account.</li><li>Switching tabs or exiting fullscreen forfeits your one allowed attempt.</li></ul>
+    {checkingAttempt ? <p style={{color:"var(--muted)"}}>Checking your attempt history…</p> : alreadyAttempted ? <div role="alert" style={{marginTop:14,padding:14,borderRadius:10,background:"#7a2929",color:"#fff"}}>You have already started or completed this paper. Only one attempt is allowed per student.</div> : null}
+    {securityNotice && !securityViolation ? <div role="alert" style={{marginTop:14,padding:14,borderRadius:10,background:"#7a2929",color:"#fff"}}>{securityNotice}</div> : null}
+    <div style={{ display: "flex", gap: 10, marginTop: 24, flexWrap: "wrap" }}><button onClick={() => { setExam(null); setPaperChoice(null); }} style={{ ...button, background: "var(--soft)", color: "var(--text)" }}><ArrowLeft size={15}/> Back</button><button disabled={alreadyAttempted || checkingAttempt} onClick={() => setShowInstructions(true)} style={{...button,opacity:alreadyAttempted||checkingAttempt?.5:1,cursor:alreadyAttempted||checkingAttempt?"not-allowed":"pointer"}}>{checkingAttempt?"Checking…":alreadyAttempted?"Already attempted":"Read instructions & start"} <ArrowRight size={15}/></button></div>
     {securityNotice && securityViolation ? <div role="alert" style={{marginTop:16,padding:14,borderRadius:10,background:"#7a2929",color:"#fff"}}><ShieldAlert size={18}/> {securityNotice}</div> : null}
     {showInstructions ? <div role="dialog" aria-modal="true" aria-labelledby="exam-instructions-title" style={{position:"fixed",inset:0,zIndex:1000,background:"rgba(3,8,20,.82)",display:"grid",placeItems:"center",padding:20}}>
       <div style={{...card,maxWidth:620,width:"100%",maxHeight:"85vh",overflowY:"auto"}}>
