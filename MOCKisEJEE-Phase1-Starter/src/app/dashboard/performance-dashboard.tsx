@@ -44,7 +44,7 @@ export default function PerformanceDashboard({userId}:{userId:string}) {
   }),[attempts]);
   const card:React.CSSProperties={background:"var(--surface)",border:"1px solid var(--line)",borderRadius:15,padding:18,boxShadow:"var(--shadow)"};
   const weak=topics.slice(0,5);
-  return <section style={{marginTop:30}}>
+  return <section id="performance-analysis" style={{marginTop:30,scrollMarginTop:28}}>
     <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:16}}><Activity/><div><span className="section-kicker">YOUR PROGRESS</span><h2 style={{fontFamily:"Manrope",fontSize:25,margin:"4px 0"}}>Performance dashboard</h2></div></div>
     {attempts.length===0 ? <div style={card}><h3>No completed mocks yet</h3><p style={{color:"var(--muted)"}}>Your scores, accuracy and weaker topics will appear here after you complete a mock test. Your results are currently stored in this browser.</p></div> : <>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:12,marginBottom:16}}>
