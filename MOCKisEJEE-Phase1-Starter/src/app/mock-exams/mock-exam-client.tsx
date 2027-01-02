@@ -101,6 +101,8 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
   const [checkingAttempt, setCheckingAttempt] = useState(false);
   const [attemptCheckFailed, setAttemptCheckFailed] = useState(false);
   const [violationPrompt, setViolationPrompt] = useState<"tab" | "fullscreen" | null>(null);
+  const [reviewAttempt, setReviewAttempt] = useState<{ answers: Record<string, SavedAnswer>; question_snapshot: MockQuestion[]; completed_at: string } | null>(null);
+  const [showReviewPaper, setShowReviewPaper] = useState(false);
 
   const available = useMemo(() => exam && paperChoice ? questions.filter(q => q.exam === exam && q.paper === paperChoice) : [], [questions, exam, paperChoice]);
   useEffect(() => {
@@ -120,6 +122,21 @@ export default function MockExamClient({ questions, loadError, userId }: { quest
           .select("paper_name").eq("user_id", userId).eq("exam", exam).eq("paper_name", paperChoice).maybeSingle();
         if (error) throw error;
         if (!cancelled) setAlreadyAttempted(Boolean(data));
+        if (data) {
+          const { data: attempt, error: attemptError } = await supabase.from("mock_attempts")
+            .select("answers, question_snapshot, completed_at")
+            .eq("user_id", userId).eq("exam", exam).eq("paper_name", paperChoice)
+            .order("completed_at", { ascending: false }).limit(1).maybeSingle();
+          if (attemptError) throw attemptError;
+          if (!cancelled && attempt) setReviewAttempt({
+            answers: (attempt.answers ?? {}) as Record<string, SavedAnswer>,
+            question_snapshot: (attempt.question_snapshot ?? []) as MockQuestion[],
+            completed_at: attempt.completed_at
+          });
+        } else if (!cancelled) {
+          setReviewAttempt(null);
+          setShowReviewPaper(false);
+        }
       } catch (error) {
         console.error("Could not check previous mock attempt:", error);
         if (!cancelled) {
